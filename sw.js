@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iron-bastion-v3.0.0';
+const CACHE_NAME = 'iron-bastion-v3.0.1';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

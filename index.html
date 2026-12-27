@@ -15,6 +15,7 @@
     <!-- TOP DOCK: In-Game Tactical HUD (Docked above battlefield — NEVER covers spawns!) -->
     <header id="hud" class="hidden">
       <div class="hud-left">
+        <button id="btn-hud-menu" class="tac-btn btn-crimson btn-hud-exit" title="Main Menu" data-i18n="hudExitMenu">◀ МЕНЮ</button>
         <div class="hud-pill hud-nation" id="hud-nation-badge"></div>
         <div class="hud-pill hud-stage" id="hud-stage-label">SECTOR 1</div>
         <div class="hud-pill" id="hud-enemies-box">
@@ -72,7 +73,7 @@
         <button id="btn-hud-fortify" class="tac-btn btn-olive btn-sm hidden" title="Steel HQ Perimeter">FORT</button>
         <button id="btn-hud-fs" class="tac-btn btn-icon" title="Landscape Fullscreen">⛶</button>
         <button id="btn-hud-mute" class="tac-btn btn-icon" title="Audio">SFX</button>
-        <button id="btn-hud-pause" class="tac-btn btn-icon" title="Pause">II</button>
+        <button id="btn-hud-pause" class="tac-btn btn-icon" title="Pause">⏸</button>
       </div>
     </header>
 
@@ -690,6 +691,7 @@
             <h2 data-i18n="draftTitle">СБОРКА МОЩНОСТИ: ВЫБЕРИТЕ УСИЛЕНИЕ</h2>
             <div class="modal-sub" data-i18n="draftSub">Усиление применяется мгновенно и сохраняется на всё наступление!</div>
           </div>
+          <button id="btn-draft-menu" class="tac-btn btn-crimson btn-sm" data-i18n="menu">В МЕНЮ</button>
         </div>
         <div id="draft-cards-grid" class="draft-cards-grid"></div>
         <div class="draft-ad-row">

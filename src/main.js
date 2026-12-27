@@ -2717,7 +2717,22 @@ function bindUI() {
   window.addEventListener('pointercancel', endEdPaint);
 
   // HUD / Pause / Buy / Result buttons
-  $('btn-hud-pause').onclick = togglePause;
+  const exitToMainMenu = () => {
+    sound.unlock();
+    sound.mapSelect();
+    if (engine.isLan && lan.room) lan.leaveRoom();
+    engine.setPaused(false);
+    showScreenMenu();
+  };
+  const hudMenuBtn = $('btn-hud-menu');
+  if (hudMenuBtn) {
+    hudMenuBtn.onclick = () => { exitToMainMenu(); hudMenuBtn.blur(); };
+  }
+  const draftMenuBtn = $('btn-draft-menu');
+  if (draftMenuBtn) {
+    draftMenuBtn.onclick = exitToMainMenu;
+  }
+  $('btn-hud-pause').onclick = () => { togglePause(); $('btn-hud-pause').blur(); };
   $('btn-hud-buy').onclick = toggleBuyMenu;
   $('btn-hud-fortify').onclick = async () => {
     if (engine.isLan || engine.isCsMode) return;

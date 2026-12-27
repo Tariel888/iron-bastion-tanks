@@ -204,9 +204,18 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 5px;
-  z-index: 22;
+  z-index: 32;
   flex-wrap: wrap;
   pointer-events: none;
+}
+.btn-hud-exit {
+  padding: 3px 8px !important;
+  height: 26px;
+  font-size: 10.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 #hud > div {
   display: flex;
@@ -1833,6 +1842,8 @@ html, body {
     overflow-x: auto;
   }
   #hud > div { flex-wrap: nowrap; gap: 3px; }
+  .hud-right { margin-left: auto; flex-shrink: 0; }
+  .btn-hud-exit { height: 22px; padding: 2px 6px !important; font-size: 9.5px !important; }
   #btn-hud-smoke, #btn-hud-cpdrop, #btn-hud-fortify, #hud-depots-box, #btn-hud-gear { display: none !important; }
   .hud-pill { padding: 2px 5px; font-size: 9.5px; white-space: nowrap; }
   .hud-stage { max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
