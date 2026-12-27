@@ -2422,12 +2422,40 @@ export class GameRenderer {
         ctx.fill();
       }
 
-      if (hq.hp < hq.maxHp) {
-        const pct = Math.max(0, hq.hp / hq.maxHp);
-        ctx.fillStyle = 'rgba(0,0,0,0.8)';
-        ctx.fillRect(-24, -36, 48, 6);
+      if (isRed) {
+        // Enemy Citadel HQ: ALWAYS show pulsing red target brackets + prominent HP bar BELOW bunker (never cut off at y=0!)
+        const p = 0.55 + 0.45 * Math.sin(time * 6);
+        ctx.strokeStyle = `rgba(239, 68, 68, ${p})`;
+        ctx.lineWidth = 2.2;
+        const br = 34;
+        const bl = 9;
+        ctx.beginPath();
+        ctx.moveTo(-br, -br + bl); ctx.lineTo(-br, -br); ctx.lineTo(-br + bl, -br);
+        ctx.moveTo(br - bl, -br); ctx.lineTo(br, -br); ctx.lineTo(br, -br + bl);
+        ctx.moveTo(-br, br - bl); ctx.lineTo(-br, br); ctx.lineTo(-br + bl, br);
+        ctx.moveTo(br - bl, br); ctx.lineTo(br, br); ctx.lineTo(br, br - bl);
+        ctx.stroke();
+
+        const pct = Math.max(0, hq.hp / Math.max(1, hq.maxHp));
+        ctx.fillStyle = 'rgba(12, 6, 8, 0.90)';
+        roundRect(ctx, -34, 32, 68, 13, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = pct > 0.5 ? '#ef4444' : pct > 0.25 ? '#f97316' : '#facc15';
+        ctx.fillRect(-32, 34, 64 * pct, 9);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 8px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`HQ ${Math.ceil(hq.hp)}`, 0, 38.5);
+      } else if (hq.hp < hq.maxHp) {
+        const pct = Math.max(0, hq.hp / Math.max(1, hq.maxHp));
+        ctx.fillStyle = 'rgba(0,0,0,0.82)';
+        ctx.fillRect(-26, -38, 52, 7);
         ctx.fillStyle = pct > 0.5 ? '#22c55e' : pct > 0.25 ? '#f59e0b' : '#ef4444';
-        ctx.fillRect(-23, -35, 46 * pct, 4);
+        ctx.fillRect(-25, -37, 50 * pct, 5);
       }
     } else {
       ctx.fillStyle = '#0b0908';

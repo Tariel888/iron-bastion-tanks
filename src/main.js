@@ -957,23 +957,74 @@ function renderGarage() {
 
   const actionBtn = $('btn-garage-action');
   const trialBtn = $('btn-garage-trial');
-  if (selected) {
-    actionBtn.textContent = t('selected');
-    actionBtn.disabled = true;
-    trialBtn.classList.add('hidden');
-  } else if (unlocked) {
-    actionBtn.textContent = t('select');
-    actionBtn.disabled = false;
-    trialBtn.classList.add('hidden');
-    actionBtn.onclick = async () => {
-      save.selectedTankByNation[nat.id] = tankDef.id;
+  const stickyName = $('garage-sticky-name');
+  const stickyBadge = $('garage-sticky-badge');
+  const confirmBtn = $('btn-garage-confirm');
+  const playBtn = $('btn-garage-play');
+
+  const equipOrBuyVehicle = async (vehDef) => {
+    const isVehUnlocked = vehDef.cost === 0 || save.unlockedTanks.includes(vehDef.id);
+    if (isVehUnlocked) {
+      save.selectedTankByNation[nat.id] = vehDef.id;
+      previewTankId = vehDef.id;
       sound.buy();
       await persistSave();
       renderGarage();
-    };
+      showBanner(`${t('tankConfirmedMsg')} ${pickLoc(vehDef.name)}`, '#4ade80');
+      return true;
+    }
+    if (save.gold < vehDef.cost) {
+      previewTankId = vehDef.id;
+      renderGarage();
+      showBanner(t('notEnoughCp'), '#ef4444');
+      return false;
+    }
+    save.gold -= vehDef.cost;
+    if (!save.unlockedTanks.includes(vehDef.id)) save.unlockedTanks.push(vehDef.id);
+    save.selectedTankByNation[nat.id] = vehDef.id;
+    previewTankId = vehDef.id;
+    sound.powerup();
+    await persistSave();
+    renderGarage();
+    showBanner(`${t('tankConfirmedMsg')} ${pickLoc(vehDef.name)}`, '#fbbf24');
+    return true;
+  };
+
+  if (stickyName) stickyName.textContent = pickLoc(tankDef.name);
+  if (stickyBadge) {
+    stickyBadge.textContent = selected ? `★ ${t('selected')}` : unlocked ? t('select') : `${tankDef.cost} ◈`;
+    stickyBadge.classList.toggle('is-active', selected);
+  }
+
+  if (selected) {
+    actionBtn.textContent = `★ ${t('selected')}`;
+    actionBtn.disabled = true;
+    actionBtn.onclick = null;
+    trialBtn.classList.add('hidden');
+    if (confirmBtn) {
+      confirmBtn.textContent = `★ ${t('selected')}`;
+      confirmBtn.disabled = true;
+      confirmBtn.onclick = null;
+    }
+  } else if (unlocked) {
+    actionBtn.textContent = t('confirmTank');
+    actionBtn.disabled = false;
+    trialBtn.classList.add('hidden');
+    actionBtn.onclick = () => equipOrBuyVehicle(tankDef);
+    if (confirmBtn) {
+      confirmBtn.textContent = t('confirmTank');
+      confirmBtn.disabled = false;
+      confirmBtn.onclick = () => equipOrBuyVehicle(tankDef);
+    }
   } else {
     actionBtn.textContent = `${t('unlock')} — ${tankDef.cost} ◈`;
     actionBtn.disabled = save.gold < tankDef.cost;
+    actionBtn.onclick = () => equipOrBuyVehicle(tankDef);
+    if (confirmBtn) {
+      confirmBtn.textContent = `${t('unlock')} • ${tankDef.cost} ◈`;
+      confirmBtn.disabled = save.gold < tankDef.cost;
+      confirmBtn.onclick = () => equipOrBuyVehicle(tankDef);
+    }
     trialBtn.classList.remove('hidden');
     trialBtn.onclick = async () => {
       const ok = await platform.showRewarded(`TEST-DRIVE: ${tankDef.name.en}`);
@@ -989,38 +1040,57 @@ function renderGarage() {
         });
         enterGameplayUI();
         lastMatchLaunch();
+        syncTouchControlsVisibility();
       }
-    };
-    actionBtn.onclick = async () => {
-      if (save.gold < tankDef.cost) return;
-      save.gold -= tankDef.cost;
-      if (!save.unlockedTanks.includes(tankDef.id)) save.unlockedTanks.push(tankDef.id);
-      save.selectedTankByNation[nat.id] = tankDef.id;
-      sound.powerup();
-      await persistSave();
-      renderGarage();
     };
   }
 
-  // Tab 1: National Armored Vehicles (6 unique vehicles incl. Anti-Drone SPAAG!)
+  if (playBtn) {
+    playBtn.disabled = !unlocked && save.gold < tankDef.cost;
+    playBtn.onclick = async () => {
+      sound.unlock();
+      if (!selected) {
+        const ok = await equipOrBuyVehicle(tankDef);
+        if (!ok) return;
+      }
+      $('modal-garage').classList.add('hidden');
+      launchBreakthrough(save.bestBreakthroughSector || 1, false, false);
+    };
+  }
+
+  // Tab 1: National Armored Vehicles (7 unique vehicles incl. Anti-Drone SPAAG!) with inline 1-tap Confirm/Buy buttons!
   const tList = $('garage-tanks-list');
   tList.innerHTML = '';
   for (const cls of vehicles) {
     const isUnl = cls.cost === 0 || save.unlockedTanks.includes(cls.id);
     const isSel = activeId === cls.id;
+    const canAfford = save.gold >= cls.cost;
     const card = document.createElement('div');
-    card.className = `tank-card ${cls.id === previewTankId ? 'active' : ''}`;
+    card.className = `tank-card ${cls.id === previewTankId ? 'active' : ''} ${isSel ? 'deployed' : ''}`;
     const aaTag = cls.builtInAaLevel ? `<div class="spaag-badge">C-UAS AA LV.${cls.builtInAaLevel}</div>` : '';
+    const actBtnHtml = isSel
+      ? `<span class="tank-card-status is-deployed">★ ${t('selected')}</span>`
+      : isUnl
+        ? `<button type="button" class="tac-btn btn-olive btn-sm tank-card-act-btn">${t('confirmTank')}</button>`
+        : `<button type="button" class="tac-btn btn-amber btn-sm tank-card-act-btn" ${!canAfford ? 'disabled' : ''}>${t('unlock')} • ${cls.cost} ◈</button>`;
     card.innerHTML = `
-      <div class="tank-card-role">${cls.role[lang] || cls.role.en}</div>
-      <div class="tank-card-name">${cls.name[lang] || cls.name.en}</div>
+      <div class="tank-card-role">${pickLoc(cls.role)}</div>
+      <div class="tank-card-name">${pickLoc(cls.name)}</div>
       ${aaTag}
-      <div class="tank-card-status">${isSel ? '★ ' + t('selected') : isUnl ? t('select') : `${cls.cost} ◈`}</div>
+      <div class="tank-card-foot">${actBtnHtml}</div>
     `;
     card.onclick = () => {
+      sound.mapSelect();
       previewTankId = cls.id;
       renderGarage();
     };
+    const inlineBtn = card.querySelector('.tank-card-act-btn');
+    if (inlineBtn) {
+      inlineBtn.onclick = (e) => {
+        e.stopPropagation();
+        equipOrBuyVehicle(cls);
+      };
+    }
     tList.appendChild(card);
   }
 
@@ -2758,6 +2828,18 @@ async function init() {
       }
     }
   });
+
+  // Yandex / VK / CrazyGames moderation compliance: block browser context menu & page scrolling keys!
+  window.addEventListener('contextmenu', (e) => {
+    if (!e.target?.closest?.('input, textarea')) e.preventDefault();
+  });
+  window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+      e.preventDefault();
+    }
+  }, { passive: false });
 
   // Auto-pause active single-player battle when user switches tabs or receives a phone call
   document.addEventListener('visibilitychange', () => {

@@ -859,9 +859,9 @@ export class GameEngine {
     const isPortraitMobile = vh >= vw && (vw <= 680 || this.touchDevice);
 
     if (isLandscapeMobile) {
-      // Horizontal Phone: Fill 100% WIDTH edge-to-edge (ZERO side black bars!) + big crisp tanks!
-      const baseFillW = Math.max(vw / WORLD_W, vh / 440);
-      return this.mobileZoomEnabled ? Math.max(baseFillW * 1.28, vw / 620) : baseFillW;
+      // Horizontal Phone: Fill 100% WIDTH edge-to-edge with wide tactical battlefield visibility + big tanks!
+      const baseFillW = Math.max(vw / WORLD_W, vh / 460);
+      return this.mobileZoomEnabled ? Math.max(baseFillW * 1.12, vw / 740) : baseFillW;
     }
     if (isPortraitMobile) {
       // Vertical Phone: Fill 100% screen top-to-bottom & edge-to-edge with large detailed tanks!
@@ -2360,21 +2360,31 @@ export class GameEngine {
     this.cameraScale += (targetScale - this.cameraScale) * Math.min(1, dt * 8.5);
     if (Math.abs(this.cameraScale - targetScale) < 0.002) this.cameraScale = targetScale;
 
-    const visW = this.viewCssW / Math.max(0.25, this.cameraScale);
-    const visH = this.viewCssH / Math.max(0.25, this.cameraScale);
+    const sc = Math.max(0.25, this.cameraScale);
+    const visW = this.viewCssW / sc;
+    const visH = this.viewCssH / sc;
     const p1 = this.tanks.find((tk) => tk.id === this.localNetId && tk.alive) || this.tanks.find((tk) => tk.isPlayer && tk.alive);
 
+    const isPortraitMob = this.viewCssH >= this.viewCssW && (this.viewCssW <= 680 || this.touchDevice);
+    const isLandMob = this.viewCssW > this.viewCssH && (this.viewCssH <= 560 || (this.touchDevice && this.viewCssW <= 1024));
+    // HUD-Safe Camera Padding: ensures Enemy Citadel HQ (top) & Blue HQ (bottom) NEVER hide behind HUD or Tactical Bar!
+    const topHudPx = this.mode === 'demo' ? 0 : (isPortraitMob ? 104 : isLandMob ? 56 : 58);
+    const botDockPx = this.mode === 'demo' ? 0 : (isPortraitMob ? 128 : isLandMob ? 48 : 66);
+    const topPad = topHudPx / sc;
+    const botPad = botDockPx / sc;
+    const minCamY = -topPad;
+    const maxCamY = this.worldH - visH + botPad;
+
     let targetCamX = (this.worldW - visW) * 0.5;
-    let targetCamY = (this.worldH - visH) * 0.5;
+    let targetCamY = (minCamY + maxCamY) * 0.5;
     if (this.mode !== 'demo' && p1) {
-      const isPortraitMob = this.viewCssH >= this.viewCssW && (this.viewCssW <= 680 || this.touchDevice);
-      // Keep tank cleanly above the bottom mobile joystick zone in Portrait, and dead-center in Landscape!
-      const anchorY = isPortraitMob ? 0.43 : (this.isBreakthroughMode ? 0.55 : 0.50);
+      // Keep tank cleanly centered in the open play zone between top HUD and bottom sticks/dock!
+      const anchorY = isPortraitMob ? 0.44 : (this.isBreakthroughMode ? 0.56 : 0.50);
       if (this.worldW > visW + 1) {
         targetCamX = clamp(p1.x - visW * 0.5, 0, this.worldW - visW);
       }
-      if (this.worldH > visH + 1) {
-        targetCamY = clamp(p1.y - visH * anchorY, 0, this.worldH - visH);
+      if (maxCamY > minCamY + 1) {
+        targetCamY = clamp(p1.y - visH * anchorY, minCamY, maxCamY);
       }
     } else if (this.mode === 'demo') {
       targetCamX = (this.worldW - visW) * 0.5;
