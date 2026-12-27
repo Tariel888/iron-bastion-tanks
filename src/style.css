@@ -1943,12 +1943,13 @@ html, body {
 @media (max-width: 720px) and (orientation: portrait) {
   #hud { padding: 3px 5px 5px; gap: 3px; justify-content: flex-start; }
   #hud > div { gap: 3px; display: contents; }
+  #btn-hud-smoke, #hud-depots-box { display: none !important; }
   .hud-pill { padding: 2px 5px; font-size: 9.5px; }
-  .hud-stage { display: block; max-width: 148px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .btn-icon { min-width: 28px; height: 24px; font-size: 9.5px; padding: 0 5px; }
+  .hud-stage { display: block; max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn-icon { min-width: 26px; height: 24px; font-size: 9.5px; padding: 0 5px; }
   .btn-sm { padding: 3px 6px; font-size: 9.5px; }
-  #boss-bar { top: calc(58px + env(safe-area-inset-top, 0px)); width: min(76vw, 250px); }
-  #battle-banner { top: calc(82px + env(safe-area-inset-top, 0px)); }
+  #boss-bar { top: calc(64px + env(safe-area-inset-top, 0px)); width: min(76vw, 250px); }
+  #battle-banner { top: calc(90px + env(safe-area-inset-top, 0px)); }
   #bottom-dock { padding: 4px 5px 4px; }
   #tactical-bar {
     display: flex;
