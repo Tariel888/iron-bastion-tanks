@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1317" />
+  <meta name="description" content="IRON BASTION: TANK ASSAULT — Global Tactical Tank Strategy with 6 World Powers, 50 Conquerable Countries, 42 Vehicles, Real SAM/UAV/Missile Arsenals, Tank CS, Offline PWA & LAN/Online Multiplayer." />
+  <title>IRON BASTION: TANK ASSAULT</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- TOP DOCK: In-Game Tactical HUD (Docked above battlefield — NEVER covers spawns!) -->
+    <header id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hud-pill hud-nation" id="hud-nation-badge"></div>
+        <div class="hud-pill hud-stage" id="hud-stage-label">SECTOR 1</div>
+        <div class="hud-pill" id="hud-enemies-box">
+          <span class="hud-k" data-i18n="enemiesLeft">ВРАГИ</span>
+          <strong id="hud-enemies-val">12</strong>
+        </div>
+        <div class="hud-pill hud-cs-score hidden" id="hud-cs-score">
+          <span class="team-blue">BLUE <strong id="cs-score-blue">0</strong></span>
+          <span class="cs-sep">:</span>
+          <span class="team-red"><strong id="cs-score-red">0</strong> RED</span>
+          <span class="cs-timer" id="cs-timer">01:25</span>
+        </div>
+        <div class="hud-pill" id="hud-hq-box">
+          <span class="hud-k" data-i18n="hqHp">ШТАБ</span>
+          <div class="mini-bar"><div id="hud-hq-fill" class="mini-fill"></div></div>
+          <strong id="hud-hq-val">280</strong>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-pill hud-p1">
+          <span class="tag-p1">P1</span>
+          <div class="mini-bar"><div id="hud-p1-fill" class="mini-fill fill-green"></div></div>
+          <span id="hud-p1-meta">L3 T1</span>
+        </div>
+        <div class="hud-pill hud-p2 hidden" id="hud-p2-box">
+          <span class="tag-p2">P2</span>
+          <div class="mini-bar"><div id="hud-p2-fill" class="mini-fill fill-amber"></div></div>
+          <span id="hud-p2-meta">L3 T1</span>
+        </div>
+        <button id="btn-hud-gear" class="hud-pill hud-gear-btn" title="Speed Gear [Z/X / Shift / Wheel]">
+          <span class="gear-tag" id="hud-gear-tag">II·БОЙ</span>
+          <strong id="hud-kmh-val">0</strong><span class="hud-k">KM/H</span>
+        </button>
+        <div class="hud-pill hud-combo hidden" id="hud-combo-pill">
+          <strong id="hud-combo-val">x2</strong><span class="hud-k">COMBO</span>
+        </div>
+        <div class="hud-pill hud-cash hidden" id="hud-cs-cash-box">
+          <span class="hud-k" data-i18n="cash">СЧЁТ</span>
+          <strong id="hud-cs-cash">$900</strong>
+        </div>
+        <div class="hud-pill hud-depots hidden" id="hud-depots-box">
+          <span class="hud-k" data-i18n="depotsLabel">СКЛАДЫ</span>
+          <strong id="hud-depots-val">0/3</strong>
+        </div>
+        <div class="hud-pill hud-timers hidden" id="hud-timers"></div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-hud-zoom" class="tac-btn btn-icon" title="Camera Zoom [1.4x / 1x]">1.4×</button>
+        <button id="btn-hud-smoke" class="tac-btn btn-icon" title="Smoke Screen [Tab / RMB]">SMK</button>
+        <button id="btn-hud-flir" class="tac-btn btn-icon" title="FLIR Thermal Vision [V]">FLIR</button>
+        <button id="btn-hud-buy" class="tac-btn btn-amber btn-sm hidden" data-i18n="buyBtn">ЗАКУПКА [B]</button>
+        <button id="btn-hud-cpdrop" class="tac-btn btn-amber btn-sm hidden" data-i18n="adCpDrop">+200 CP</button>
+        <button id="btn-hud-fortify" class="tac-btn btn-olive btn-sm hidden" title="Steel HQ Perimeter">FORT</button>
+        <button id="btn-hud-fs" class="tac-btn btn-icon" title="Landscape Fullscreen">⛶</button>
+        <button id="btn-hud-mute" class="tac-btn btn-icon" title="Audio">SFX</button>
+        <button id="btn-hud-pause" class="tac-btn btn-icon" title="Pause">II</button>
+      </div>
+    </header>
+
+    <!-- CENTER AUTO-SIZED STAGE (100% unobstructed battlefield on every device!) -->
+    <div id="stage-area">
+      <div id="stage-wrap">
+        <canvas id="game-canvas" width="832" height="640"></canvas>
+      </div>
+
+      <!-- Boss HP Bar -->
+      <div id="boss-bar" class="hidden">
+        <div class="boss-title">COMMAND BOSS UNIT</div>
+        <div class="boss-track"><div id="boss-fill"></div></div>
+      </div>
+
+      <!-- Tactical Alert Banner -->
+      <div id="battle-banner" class="hidden"></div>
+
+      <!-- Tank CS Killfeed -->
+      <div id="killfeed"></div>
+    </div>
+
+    <!-- Mobile Twin-Stick Gamepad (Left: Hull Drive | Right: 360° Turret Aim + Fire!) -->
+    <div id="touch-controls" class="hidden">
+      <div class="touch-stick-col">
+        <div class="touch-pad" id="touch-stick-p1">
+          <div class="stick-ring"><div class="stick-knob" id="stick-knob-p1"></div></div>
+        </div>
+        <div class="touch-pad-label" data-i18n="touchMoveLabel">ХОД</div>
+      </div>
+      <div class="touch-actions">
+        <div class="touch-sub-btns">
+          <button type="button" class="touch-mini-btn" id="touch-smoke-btn">SMK</button>
+          <button type="button" class="touch-mini-btn" id="touch-gear-btn">II·G</button>
+        </div>
+        <div class="touch-stick-col">
+          <div class="touch-aim-pad" id="touch-aim-pad">
+            <div class="aim-ring">
+              <div class="aim-cross-h"></div>
+              <div class="aim-cross-v"></div>
+              <div class="touch-fire" id="touch-fire-p1" data-i18n="touchFire">ОГОНЬ</div>
+            </div>
+          </div>
+          <div class="touch-pad-label touch-aim-lbl" data-i18n="touchAimLabel">БАШНЯ + ОГОНЬ</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM DOCK: Country Command Bar + Controls Hint (Docked below canvas — NEVER covers HQ!) -->
+    <footer id="bottom-dock" class="hidden">
+      <div id="tactical-bar" class="hidden">
+        <div class="cp-readout">
+          <span class="cp-num" id="hud-cp-val">165</span>
+          <span class="cp-tag">CP</span>
+        </div>
+        <div class="cmd-buttons">
+          <button class="cmd-btn" id="cmd-btn-sam" data-cmd="sam">
+            <span class="cmd-key">Q</span>
+            <span class="cmd-meta">
+              <span class="cmd-name" id="cmd-sam-name">С-300</span>
+              <span class="cmd-cost"><span id="cmd-sam-cnt">0/4</span> • <span id="cmd-sam-cost">120</span> CP</span>
+            </span>
+          </button>
+          <button class="cmd-btn" id="cmd-btn-uav" data-cmd="uav">
+            <span class="cmd-key">R</span>
+            <span class="cmd-meta">
+              <span class="cmd-name" id="cmd-uav-name">ЛАНЦЕТ</span>
+              <span class="cmd-cost"><span id="cmd-uav-cost">90</span> CP</span>
+            </span>
+          </button>
+          <button class="cmd-btn cmd-crimson" id="cmd-btn-missile" data-cmd="missile">
+            <span class="cmd-key">F</span>
+            <span class="cmd-meta">
+              <span class="cmd-name" id="cmd-missile-name">ИСКАНДЕР</span>
+              <span class="cmd-cost"><span id="cmd-missile-cost">215</span> CP</span>
+            </span>
+          </button>
+          <button class="cmd-btn" id="cmd-btn-turret" data-cmd="turret">
+            <span class="cmd-key">T</span>
+            <span class="cmd-meta">
+              <span class="cmd-name" id="cmd-turret-name">30ММ ДОТ</span>
+              <span class="cmd-cost"><span id="cmd-turret-cnt">0/4</span> • <span id="cmd-turret-cost">100</span> CP</span>
+            </span>
+          </button>
+          <button class="cmd-btn cmd-olive" id="cmd-btn-reinforce" data-cmd="reinforce">
+            <span class="cmd-key">E</span>
+            <span class="cmd-meta">
+              <span class="cmd-name" id="cmd-reinforce-name">ПОДКР.</span>
+              <span class="cmd-cost"><span id="cmd-reinforce-cnt">0/3</span> • <span id="cmd-reinforce-cost">145</span> CP</span>
+            </span>
+          </button>
+          <button class="cmd-btn cmd-cyan" id="cmd-btn-roofaa" data-cmd="roof_aa">
+            <span class="cmd-key">G</span>
+            <span class="cmd-meta">
+              <span class="cmd-name" id="cmd-roofaa-name" data-i18n="roofAaShort">ЗЕНИТКА ПВО</span>
+              <span class="cmd-cost"><span id="cmd-roofaa-lv">0/3</span> • <span id="cmd-roofaa-cost">85</span> CP</span>
+            </span>
+          </button>
+          <button class="cmd-btn cmd-repair" id="cmd-btn-hqrepair" data-cmd="hq_repair">
+            <span class="cmd-key">H</span>
+            <span class="cmd-meta">
+              <span class="cmd-name" id="cmd-hqrepair-name" data-i18n="hqRepairShort">РЕМОНТ ШТАБА</span>
+              <span class="cmd-cost">+34% • <span id="cmd-hqrepair-cost">115</span> CP</span>
+            </span>
+          </button>
+          <button class="cmd-btn cmd-smoke-mobile" id="cmd-btn-smoke" data-cmd="smoke">
+            <span class="cmd-key">TAB</span>
+            <span class="cmd-meta">
+              <span class="cmd-name" id="cmd-smoke-name">ДЫМ / SMOKE</span>
+              <span class="cmd-cost" id="cmd-smoke-cost">ГОТОВ • 0 CP</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Controls Hint Footer (Desktop) -->
+      <div id="controls-hint" class="hidden"></div>
+    </footer>
+
+    <!-- ==================== MAIN MENU (Simple, Fast 1-Tap Play!) ==================== -->
+    <section id="screen-menu" class="overlay-screen">
+      <div class="top-utility-bar">
+        <div class="top-left-badges">
+          <button id="btn-menu-nation" class="nation-pill-btn" title="Change Nation">
+            <span id="menu-nation-flag"></span>
+            <span id="menu-nation-name">РОССИЯ</span>
+          </button>
+          <div class="gold-badge">
+            <span class="gold-icon">◈</span>
+            <strong id="menu-gold">0</strong>
+          </div>
+          <button id="btn-menu-rank" class="rank-pill-btn" title="Rank & Medals">
+            <span id="menu-rank-badge" class="rank-code">I</span>
+            <span id="menu-rank-name">РЯДОВОЙ</span>
+          </button>
+        </div>
+        <div class="utility-actions">
+          <button id="btn-menu-diff" class="tac-btn btn-sm" title="Combat Difficulty">ОФИЦЕР</button>
+          <select id="btn-lang" class="tac-btn btn-sm lang-select" aria-label="Language">
+            <option value="ru">RU · Рус</option>
+            <option value="tr">TR · Türkçe</option>
+            <option value="az">AZ · Azər</option>
+            <option value="en">EN · Eng</option>
+          </select>
+          <button id="btn-menu-mute" class="tac-btn btn-sm">SFX ON</button>
+          <button id="btn-fullscreen" class="tac-btn btn-sm" title="Landscape Fullscreen">⛶ FS</button>
+        </div>
+      </div>
+
+      <div class="menu-hero">
+        <div class="emblem-badge">IRON BASTION • V2.8</div>
+        <h1 class="hero-title" data-i18n="gameTitle">IRON BASTION</h1>
+        <div class="hero-subtitle" data-i18n="gameSubtitle">ТАНКОВЫЙ ШТУРМ</div>
+        <div class="hero-status-line" id="menu-power-line">Т-72Б3М • МОЩЬ ×1.0 • 74+ КАРТ</div>
+
+        <!-- Primary 1-Tap Instant Play Action -->
+        <div class="menu-play-row">
+          <button id="btn-quick-play" class="menu-play-cta">
+            <span class="play-cta-icon">▶</span>
+            <span class="mc-col">
+              <span class="play-cta-title" data-i18n="btnQuickPlay">В БОЙ: ПРОРЫВ ВПЕРЁД ∞</span>
+              <span class="mc-sub" id="menu-bt-sub">СЕКТОР 1 • ЗАХВАТ ЗЕМЕЛЬ И КАРТОЧКИ МОЩНОСТИ</span>
+            </span>
+          </button>
+          <button id="btn-open-breakthrough" class="menu-play-cfg" title="Sector & 2P Setup">
+            <span class="cfg-icon">⚙</span>
+            <span data-i18n="btnSectorSetup">СЕКТОРЫ</span>
+          </button>
+        </div>
+
+        <!-- Clean 4-Tile Core Modes Grid -->
+        <div class="menu-grid">
+          <button id="btn-open-worldmap" class="menu-card card-world">
+            <span class="mc-tag tag-world" id="menu-world-badge">1/50</span>
+            <span class="mc-col">
+              <span class="mc-label" data-i18n="btnWorldWar">КАРТА МИРА</span>
+              <span class="mc-sub" id="menu-world-sub">50 СТРАН • ЗАХВАТ МИРА</span>
+            </span>
+          </button>
+          <button id="btn-open-endless" class="menu-card card-strategy">
+            <span class="mc-tag tag-olive" data-i18n="tagMaps12">12 КАРТ</span>
+            <span class="mc-col">
+              <span class="mc-label" data-i18n="btnEndless">ОБОРОНА ФРОНТА</span>
+              <span class="mc-sub" id="menu-best-wave">РЕКОРД: 0</span>
+            </span>
+          </button>
+          <button id="btn-open-cs" class="menu-card card-crimson">
+            <span class="mc-tag tag-crimson" data-i18n="tagArenas12">12 АРЕН</span>
+            <span class="mc-col">
+              <span class="mc-label" data-i18n="btnCsLocal">ТАНКОВЫЙ CS (3v3)</span>
+              <span class="mc-sub" data-i18n="csSubSimple">ЗАКУПКА • БОТЫ / 2P</span>
+            </span>
+          </button>
+          <button id="btn-open-garage" class="menu-card card-steel">
+            <span class="mc-tag tag-steel" data-i18n="tagHangar">АНГАР</span>
+            <span class="mc-col">
+              <span class="mc-label" data-i18n="btnGarage">ТЕХНИКА И ТЮНИНГ</span>
+              <span class="mc-sub" id="menu-active-tank-sub">42 МАШИНЫ • ПВО • БПЛА</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Slim Secondary Actions Bar -->
+        <div class="menu-footer-strip">
+          <button id="btn-open-contracts" class="menu-mini-btn btn-rewards-mini">
+            <span>★</span>
+            <span data-i18n="btnRewardsShort">ИСТОРИЯ И НАГРАДЫ</span>
+            <span id="menu-reward-dot" class="reward-dot hidden">!</span>
+          </button>
+          <button id="btn-open-nations" class="menu-mini-btn">
+            <span data-i18n="btnNations">6 ДЕРЖАВ</span>
+          </button>
+          <button id="btn-open-editor" class="menu-mini-btn">
+            <span data-i18n="btnEditor">РЕДАКТОР КАРТ</span>
+          </button>
+          <button id="btn-open-lan" class="menu-mini-btn">
+            <span data-i18n="btnLanShort">LAN WI-FI (2–8)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== NATION SELECTION MODAL ==================== -->
+    <section id="modal-nations" class="modal-screen hidden">
+      <div class="modal-panel panel-xl">
+        <div class="modal-header">
+          <div>
+            <h2 data-i18n="selectNationTitle">ВЫБОР ДЕРЖАВЫ И АРСЕНАЛА</h2>
+            <div class="modal-sub" data-i18n="selectNationSub">Каждая страна обладает уникальными танками, ПВО, ударными БПЛА и тактическими ракетами.</div>
+          </div>
+          <button class="tac-btn btn-sm modal-close" data-close="modal-nations" data-i18n="back">НАЗАД</button>
+        </div>
+        <div id="nations-grid" class="nations-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== GLOBAL STRATEGIC WORLD MAP WAR ROOM ==================== -->
+    <section id="modal-worldmap" class="modal-screen hidden">
+      <div class="modal-panel panel-world">
+        <div class="modal-header">
+          <div class="world-head-left">
+            <button id="btn-world-switch-nation" class="nation-pill-btn"></button>
+            <div>
+              <h2 data-i18n="worldMapTitle">СТРАТЕГИЧЕСКИЙ ШТАБ: КАРТА МИРА</h2>
+              <div class="world-metrics-row">
+                <span class="wm-chip"><span data-i18n="worldControl">КОНТРОЛЬ МИРА</span>: <strong id="wm-control-val">1/36 (3%)</strong></span>
+                <span class="wm-chip"><span data-i18n="cycleLabel">ЦИКЛ</span>: <strong id="wm-cycle-val">1</strong></span>
+                <span class="wm-chip"><span data-i18n="passiveIncome">ДОХОД ТЕРРИТОРИЙ</span>: <strong id="wm-income-val">+35/БОЙ</strong></span>
+              </div>
+            </div>
+          </div>
+          <div class="header-right">
+            <div class="gold-badge">◈ <strong id="wm-gold">0</strong></div>
+            <button id="btn-wm-ad-grant" class="tac-btn btn-amber btn-sm" data-i18n="adSupplyDrop">+500 БЮДЖЕТА [РЕКЛАМА]</button>
+            <button id="btn-wm-garage" class="tac-btn btn-olive btn-sm" data-i18n="btnGarage">АРСЕНАЛ</button>
+            <button class="tac-btn btn-sm modal-close" data-close="modal-worldmap" data-i18n="back">НАЗАД</button>
+          </div>
+        </div>
+
+        <div class="world-body">
+          <div class="world-map-stage">
+            <canvas id="world-map-canvas" width="1000" height="520"></canvas>
+            <div class="frontline-bar">
+              <span class="fl-label" data-i18n="frontlineQuick">ФРОНТ:</span>
+              <div id="frontline-chips" class="frontline-chips"></div>
+            </div>
+          </div>
+
+          <aside class="region-dossier" id="region-dossier">
+            <div class="dossier-head">
+              <span id="dos-num" class="dos-num">#01</span>
+              <div>
+                <h3 id="dos-name">РЕГИОН</h3>
+                <div id="dos-capital" class="dos-cap">СТОЛИЦА</div>
+              </div>
+            </div>
+            <div id="dos-status" class="dos-status status-front">ЛИНИЯ ФРОНТА</div>
+            <div id="dos-stars" class="dos-stars">☆☆☆</div>
+
+            <div class="dos-grid">
+              <div class="dos-row"><span data-i18n="defenderLabel">Гарнизон</span><strong id="dos-defender">—</strong></div>
+              <div class="dos-row"><span data-i18n="biomeLabel">Театр боя</span><strong id="dos-biome">—</strong></div>
+              <div class="dos-row"><span data-i18n="difficultyLabel">Сложность</span><strong id="dos-diff">—</strong></div>
+              <div class="dos-row"><span data-i18n="airThreatLabel">Угроза с воздуха</span><strong id="dos-air">—</strong></div>
+              <div class="dos-row"><span data-i18n="rewardRegion">Награда захвата</span><strong id="dos-reward" class="txt-amber">+300 ◈</strong></div>
+              <div class="dos-row"><span data-i18n="incomeRegion">Доход после захвата</span><strong id="dos-income" class="txt-green">+35/бой</strong></div>
+            </div>
+
+            <div class="diff-selector-box">
+              <div class="diff-label" data-i18n="diffSelectLabel">СЛОЖНОСТЬ БОЯ</div>
+              <div class="diff-pills" data-diff-group="world">
+                <button class="diff-pill" data-diff="recruit" data-i18n="diff_recruit">НОВОБРАНЕЦ</button>
+                <button class="diff-pill active" data-diff="officer" data-i18n="diff_officer">ОФИЦЕР</button>
+                <button class="diff-pill" data-diff="general" data-i18n="diff_general">ГЕНЕРАЛ</button>
+                <button class="diff-pill" data-diff="marshal" data-i18n="diff_marshal">МАРШАЛ</button>
+              </div>
+              <div class="diff-desc" id="dos-diff-desc"></div>
+            </div>
+
+            <div class="dos-actions">
+              <button id="btn-dos-assault-1p" class="tac-btn btn-amber btn-block" data-i18n="btnAssault1p">НАЧАТЬ ШТУРМ (1 ИГРОК)</button>
+              <button id="btn-dos-assault-2p" class="tac-btn btn-olive btn-block" data-i18n="btnAssault2p">2P КООП ШТУРМ (1 ЭКРАН)</button>
+              <button id="btn-dos-next-cycle" class="tac-btn btn-crimson btn-block hidden" data-i18n="btnNextCycle">НОВАЯ КАМПАНИЯ ЭСКАЛАЦИИ</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ENDLESS STRATEGY SETUP MODAL ==================== -->
+    <section id="modal-endless" class="modal-screen hidden">
+      <div class="modal-panel panel-wide">
+        <div class="modal-header">
+          <h2 data-i18n="endlessTitle">БЕСКОНЕЧНЫЙ ФРОНТ (ОБОРОНА)</h2>
+          <button class="tac-btn btn-sm modal-close" data-close="modal-endless" data-i18n="back">НАЗАД</button>
+        </div>
+        <p class="endless-brief" data-i18n="endlessDesc"></p>
+        <div id="endless-biome-list" class="cs-maps-grid"></div>
+        <div class="diff-selector-box" style="margin-bottom: 12px;">
+          <div class="diff-label" data-i18n="diffSelectLabel">СЛОЖНОСТЬ БОЯ</div>
+          <div class="diff-pills" data-diff-group="endless">
+            <button class="diff-pill" data-diff="recruit" data-i18n="diff_recruit">НОВОБРАНЕЦ</button>
+            <button class="diff-pill active" data-diff="officer" data-i18n="diff_officer">ОФИЦЕР</button>
+            <button class="diff-pill" data-diff="general" data-i18n="diff_general">ГЕНЕРАЛ</button>
+            <button class="diff-pill" data-diff="marshal" data-i18n="diff_marshal">МАРШАЛ</button>
+          </div>
+          <div class="diff-desc" id="endless-diff-desc"></div>
+        </div>
+        <div class="cs-options-row">
+          <div class="gold-badge">★ <span data-i18n="bestWave">РЕКОРД ВОЛН</span>: <strong id="endless-best-val">0</strong></div>
+          <button id="btn-launch-endless" class="tac-btn btn-amber" data-i18n="start">НАЧАТЬ БОЙ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TANK CS SETUP MODAL ==================== -->
+    <section id="modal-cs" class="modal-screen hidden">
+      <div class="modal-panel panel-wide">
+        <div class="modal-header">
+          <h2 data-i18n="btnCsLocal">ТАНКОВЫЙ CS (PvP / 3v3)</h2>
+          <button class="tac-btn btn-sm modal-close" data-close="modal-cs" data-i18n="back">НАЗАД</button>
+        </div>
+        <div id="cs-map-list" class="cs-maps-grid"></div>
+        <div class="cs-options-row">
+          <label class="tac-check">
+            <input type="checkbox" id="cs-with-p2" />
+            <span>+ 2P (Arrows + Enter)</span>
+          </label>
+          <button id="btn-launch-cs" class="tac-btn btn-amber" data-i18n="start">НАЧАТЬ БОЙ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== NATIONAL ARSENAL & GARAGE MODAL ==================== -->
+    <section id="modal-garage" class="modal-screen hidden">
+      <div class="modal-panel panel-xl">
+        <div class="modal-header">
+          <div class="world-head-left">
+            <button id="btn-garage-nation" class="nation-pill-btn"></button>
+            <h2 data-i18n="garageTitle">НАЦИОНАЛЬНЫЙ АРСЕНАЛ И АНГАР</h2>
+          </div>
+          <div class="header-right">
+            <div class="gold-badge">◈ <strong id="garage-gold">0</strong></div>
+            <button id="btn-ad-supply" class="tac-btn btn-amber btn-sm" data-i18n="adSupplyDrop">+500 БЮДЖЕТА [РЕКЛАМА]</button>
+            <button class="tac-btn btn-sm modal-close" data-close="modal-garage" data-i18n="back">НАЗАД</button>
+          </div>
+        </div>
+        <div class="garage-layout">
+          <div class="garage-preview-col">
+            <canvas id="garage-preview" width="250" height="175"></canvas>
+            <div id="garage-tank-role" class="preview-role">MAIN BATTLE TANK</div>
+            <div id="garage-tank-title" class="preview-title">Т-72Б3М</div>
+            <p id="garage-tank-desc" class="preview-desc"></p>
+            <div id="garage-stat-bars" class="stat-bars"></div>
+            <button id="btn-garage-action" class="tac-btn btn-amber btn-block"></button>
+            <button id="btn-garage-trial" class="tac-btn btn-olive btn-block hidden" data-i18n="trialDriveAd">ТЕСТ-ДРАЙВ В ПРОРЫВЕ (1 БОЙ) [РЕКЛАМА]</button>
+          </div>
+          <div class="garage-list-col">
+            <div class="sub-tabs">
+              <button class="tab-btn active" id="gtab-tanks" data-i18n="tanksTab">БРОНЕТЕХНИКА (7)</button>
+              <button class="tab-btn" id="gtab-modules" data-i18n="modulesTab">СБОРКА МОДУЛЕЙ (4 СЛОТА)</button>
+              <button class="tab-btn" id="gtab-special" data-i18n="specialTab">СПЕЦВООРУЖЕНИЕ</button>
+              <button class="tab-btn" id="gtab-upgrades" data-i18n="upgradesTab">МОДЕРНИЗАЦИЯ</button>
+            </div>
+            <div id="garage-tanks-list" class="garage-cards"></div>
+            <div id="garage-modules-list" class="garage-upgrades hidden"></div>
+            <div id="garage-special-list" class="garage-upgrades hidden"></div>
+            <div id="garage-upgrades-list" class="garage-upgrades hidden"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LAN / ONLINE MULTIPLAYER LOBBY ==================== -->
+    <section id="modal-lan" class="modal-screen hidden">
+      <div class="modal-panel panel-xl">
+        <div class="modal-header">
+          <div>
+            <h2 data-i18n="lanTitle">LAN WI-FI И ОНЛАЙН ОТРЯД (2–8 ИГРОКОВ)</h2>
+            <div class="modal-sub" data-i18n="lanSubtitle">Играйте бандой по Wi-Fi БЕЗ ИНТЕРНЕТА или подключайтесь по коду комнаты!</div>
+          </div>
+          <div class="header-right">
+            <span id="lan-status-pill" class="status-pill offline">OFFLINE</span>
+            <button class="tac-btn btn-sm modal-close" data-close="modal-lan" data-i18n="back">НАЗАД</button>
+          </div>
+        </div>
+
+        <div class="lan-ip-banner">
+          <div class="lan-ip-label" data-i18n="lanServerUrl">АДРЕС ДЛЯ ДРУЗЕЙ (WI-FI / HOTSPOT):</div>
+          <div id="lan-urls-box" class="lan-urls"></div>
+        </div>
+
+        <div id="lan-connect-row" class="lan-connect-row">
+          <input id="lan-custom-host" class="tac-input" type="text" data-i18n-placeholder="lanCustomHost" placeholder="192.168.1.42:5174 или wss://host" />
+          <button id="btn-lan-connect" class="tac-btn btn-olive btn-sm" data-i18n="lanConnect">ПОДКЛЮЧИТЬСЯ</button>
+        </div>
+
+        <!-- View A: Browse / Create / Join -->
+        <div id="lan-browse-view" class="lan-grid">
+          <div class="lan-box">
+            <label class="field-label" data-i18n="lanCallsign">Позывной</label>
+            <input id="lan-name" class="tac-input" type="text" maxlength="14" value="COMMANDER" />
+            <div class="lan-btn-stack">
+              <button id="btn-lan-create-coop" class="tac-btn btn-amber btn-block">+ <span data-i18n="lanCreate">СОЗДАТЬ</span> (CO-OP ШТУРМ)</button>
+              <button id="btn-lan-create-endless" class="tac-btn btn-olive btn-block">+ <span data-i18n="lanCreate">СОЗДАТЬ</span> (БЕСКОНЕЧНЫЙ ФРОНТ)</button>
+              <button id="btn-lan-create-cs" class="tac-btn btn-crimson btn-block">+ <span data-i18n="lanCreate">СОЗДАТЬ</span> (TANK CS PvP)</button>
+              <button id="btn-lan-quickjoin" class="tac-btn btn-block" data-i18n="lanQuickJoin">БЫСТРЫЙ ВХОД В ЛОББИ</button>
+            </div>
+            <div class="lan-code-join">
+              <input id="lan-code-input" class="tac-input code-input" type="text" maxlength="4" placeholder="ABCD" />
+              <button id="btn-lan-join" class="tac-btn btn-amber" data-i18n="lanJoin">ВОЙТИ</button>
+            </div>
+            <div id="lan-error" class="lan-error hidden"></div>
+          </div>
+
+          <div class="lan-box">
+            <div class="lan-box-head">
+              <span data-i18n="lanOpenRooms">ОТКРЫТЫЕ КОМНАТЫ:</span>
+              <button id="btn-lan-refresh" class="tac-btn btn-sm" data-i18n="lanRefresh">ОБНОВИТЬ</button>
+            </div>
+            <div id="lan-rooms-list" class="lan-rooms-list"></div>
+          </div>
+        </div>
+
+        <!-- View B: Inside Room Lobby -->
+        <div id="lan-room-view" class="hidden">
+          <div class="room-top-bar">
+            <div class="room-code-card">
+              <span data-i18n="lanRoomCode">КОД КОМНАТЫ</span>
+              <strong id="room-code-display">----</strong>
+            </div>
+            <div class="room-settings" id="room-settings-box">
+              <select id="room-mode-select" class="tac-select">
+                <option value="lan_coop" data-i18n="lanModeCoop">КООП ШТУРМ РЕГИОНА (2-8)</option>
+                <option value="lan_endless" data-i18n="lanModeEndless">КООП БЕСКОНЕЧНЫЙ ФРОНТ (2-8)</option>
+                <option value="lan_cs" data-i18n="lanModeCs">ТАНКОВЫЙ CS (BLUE vs RED)</option>
+              </select>
+              <select id="room-map-select" class="tac-select"></select>
+              <label class="tac-check" id="room-bots-wrap">
+                <input type="checkbox" id="room-bots-check" checked />
+                <span data-i18n="lanFillBots">Добить команды ботами</span>
+              </label>
+            </div>
+            <button id="btn-room-leave" class="tac-btn btn-crimson btn-sm" data-i18n="lanLeave">ПОКИНУТЬ</button>
+          </div>
+
+          <div class="room-player-controls">
+            <select id="room-nation-select" class="tac-select"></select>
+            <select id="room-tank-select" class="tac-select"></select>
+            <div id="room-team-picker" class="team-toggle hidden">
+              <button id="btn-team-blue" class="tac-btn btn-sm team-btn-blue" data-i18n="lanTeamBlue">BLUE</button>
+              <button id="btn-team-red" class="tac-btn btn-sm team-btn-red" data-i18n="lanTeamRed">RED</button>
+            </div>
+            <button id="btn-room-ready" class="tac-btn btn-olive btn-sm" data-i18n="lanReady">ГОТОВ</button>
+            <button id="btn-room-start" class="tac-btn btn-amber hidden" data-i18n="start">НАЧАТЬ БОЙ</button>
+          </div>
+
+          <div class="room-body-split">
+            <div id="room-players-grid" class="room-players-grid"></div>
+            <div class="room-chat-panel">
+              <div id="room-chat-log" class="room-chat-log"></div>
+              <div class="room-chat-form">
+                <input id="room-chat-input" class="tac-input" type="text" maxlength="120" data-i18n-placeholder="lanChatPlaceholder" placeholder="Сообщение отряду..." />
+                <button id="btn-room-chat-send" class="tac-btn btn-sm" data-i18n="lanSend">ОТПР.</button>
+              </div>
+            </div>
+          </div>
+          <div id="room-wait-hint" class="room-wait-hint hidden" data-i18n="lanWaitingHost">Ожидание запуска от командира комнаты...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MAP EDITOR MODAL ==================== -->
+    <section id="modal-editor" class="modal-screen hidden">
+      <div class="modal-panel panel-wide">
+        <div class="modal-header">
+          <h2 data-i18n="editorTitle">ТАКТИЧЕСКИЙ РЕДАКТОР КАРТ</h2>
+          <div class="header-right">
+            <input id="editor-name" class="tac-input input-sm" type="text" maxlength="22" data-i18n-placeholder="editorNamePlaceholder" placeholder="Название сектора..." />
+            <button id="btn-editor-save" class="tac-btn btn-olive btn-sm" data-i18n="editorSave">СОХРАНИТЬ</button>
+            <button id="btn-editor-play" class="tac-btn btn-amber btn-sm" data-i18n="editorPlay">ТЕСТ-БОЙ</button>
+            <button class="tac-btn btn-sm modal-close" data-close="modal-editor" data-i18n="back">НАЗАД</button>
+          </div>
+        </div>
+        <div class="editor-toolbar">
+          <div class="editor-tools" id="editor-tools">
+            <button class="tool-btn active" data-tile="1" data-i18n="toolBrick">Кирпич</button>
+            <button class="tool-btn" data-tile="2" data-i18n="toolSteel">Бетон/Сталь</button>
+            <button class="tool-btn" data-tile="3" data-i18n="toolWater">Вода</button>
+            <button class="tool-btn" data-tile="4" data-i18n="toolBush">Лесополоса</button>
+            <button class="tool-btn" data-tile="5" data-i18n="toolIce">Лёд</button>
+            <button class="tool-btn" data-tile="8" data-i18n="toolFuel">Цистерна</button>
+            <button class="tool-btn" data-tile="9" data-i18n="toolMine">Мина</button>
+            <button class="tool-btn" data-tile="0" data-i18n="toolEmpty">Грунт</button>
+          </div>
+          <div class="editor-meta">
+            <select id="editor-biome" class="tac-select">
+              <option value="city" data-i18n="biome_city">Городская Застройка</option>
+              <option value="steppe" data-i18n="biome_steppe">Восточная Степь</option>
+              <option value="winter" data-i18n="biome_winter">Зимний Фронт</option>
+              <option value="desert" data-i18n="biome_desert">Пустынный Театр</option>
+              <option value="jungle" data-i18n="biome_jungle">Тропические Джунгли</option>
+              <option value="citadel" data-i18n="biome_citadel">Укрепрайон Цитадель</option>
+              <option value="industrial" data-i18n="biome_industrial">Промзона / Нефтезавод</option>
+              <option value="night" data-i18n="biome_night">Ночная Операция</option>
+            </select>
+            <select id="editor-mode" class="tac-select">
+              <option value="campaign">ASSAULT</option>
+              <option value="cs">TANK CS</option>
+            </select>
+            <label class="tac-check">
+              <input type="checkbox" id="editor-symmetry" checked />
+              <span data-i18n="editorSymmetry">Зеркало X</span>
+            </label>
+            <button id="btn-editor-clear" class="tac-btn btn-crimson btn-sm" data-i18n="editorClear">ОЧИСТИТЬ</button>
+          </div>
+        </div>
+        <div class="editor-canvas-wrap">
+          <canvas id="editor-canvas" width="624" height="480"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TANK CS BUY MENU OVERLAY ==================== -->
+    <section id="modal-buy" class="modal-screen hidden">
+      <div class="modal-panel panel-wide">
+        <div class="modal-header">
+          <div>
+            <h2 data-i18n="buyTitle">ТАКТИЧЕСКАЯ ЗАКУПКА (ТАНКОВЫЙ CS)</h2>
+            <div class="modal-sub" data-i18n="buyHint">Покупайте модули [1-8], БПЛА/ПВО или пересаживайтесь на тяжёлые машины на раунд</div>
+          </div>
+          <div class="header-right">
+            <div class="cash-badge" id="buy-menu-cash">$900</div>
+            <div class="buy-countdown" id="buy-menu-timer">7s</div>
+            <button id="btn-buy-close" class="tac-btn btn-sm" data-i18n="close">ЗАКРЫТЬ</button>
+          </div>
+        </div>
+        <div class="buy-section-title" data-i18n="buyGearSection">СНАРЯЖЕНИЕ И ПОДДЕРЖКА</div>
+        <div id="buy-items-grid" class="buy-grid"></div>
+        <div class="buy-section-title" data-i18n="buyVehiclesSection">СМЕНА БРОНЕТЕХНИКИ (НА РАУНД)</div>
+        <div id="buy-vehicles-grid" class="buy-vehicles-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== FORWARD BREAKTHROUGH MODAL ==================== -->
+    <section id="modal-breakthrough" class="modal-screen hidden">
+      <div class="modal-panel panel-md">
+        <div class="modal-header">
+          <h2 data-i18n="breakthroughTitle">ПРОРЫВ ВПЕРЁД: ЗАХВАТ ЗЕМЕЛЬ ∞</h2>
+          <button class="tac-btn btn-sm modal-close" data-close="modal-breakthrough" data-i18n="back">НАЗАД</button>
+        </div>
+        <p class="endless-brief" data-i18n="breakthroughDesc"></p>
+        <div class="bt-record-bar">
+          <div><span data-i18n="cycleLabel">РЕКОРД СЕКТОРА</span>: <strong id="bt-best-sector" class="txt-amber">1</strong></div>
+          <div class="bt-sector-ctrl">
+            <span data-i18n="btSectorSelect">СЕКТОР</span>:
+            <button id="btn-bt-sec-prev" class="tac-btn btn-sm" type="button">−</button>
+            <strong id="bt-start-sector" class="txt-green">1</strong>
+            <button id="btn-bt-sec-next" class="tac-btn btn-sm" type="button">+</button>
+          </div>
+        </div>
+        <div class="diff-selector-box" style="margin-bottom: 12px;">
+          <div class="diff-label" data-i18n="diffSelectLabel">СЛОЖНОСТЬ БОЯ</div>
+          <div class="diff-pills" data-diff-group="bt">
+            <button class="diff-pill" data-diff="recruit" data-i18n="diff_recruit">НОВОБРАНЕЦ</button>
+            <button class="diff-pill active" data-diff="officer" data-i18n="diff_officer">ОФИЦЕР</button>
+            <button class="diff-pill" data-diff="general" data-i18n="diff_general">ГЕНЕРАЛ</button>
+            <button class="diff-pill" data-diff="marshal" data-i18n="diff_marshal">МАРШАЛ</button>
+          </div>
+          <div class="diff-desc" id="bt-diff-desc"></div>
+        </div>
+        <div class="bt-launch-row">
+          <button id="btn-launch-bt-1p" class="tac-btn btn-amber btn-block" data-i18n="btnAssault1p">НАЧАТЬ ПРОРЫВ (1 ИГРОК)</button>
+          <button id="btn-launch-bt-2p" class="tac-btn btn-olive btn-block" data-i18n="btnAssault2p">2P КООП ПРОРЫВ (1 ЭКРАН)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== IN-BATTLE ROGUELITE POWER DRAFT MODAL ==================== -->
+    <section id="modal-draft" class="modal-screen hidden">
+      <div class="modal-panel panel-wide">
+        <div class="modal-header">
+          <div>
+            <h2 data-i18n="draftTitle">СБОРКА МОЩНОСТИ: ВЫБЕРИТЕ УСИЛЕНИЕ</h2>
+            <div class="modal-sub" data-i18n="draftSub">Усиление применяется мгновенно и сохраняется на всё наступление!</div>
+          </div>
+        </div>
+        <div id="draft-cards-grid" class="draft-cards-grid"></div>
+        <div class="draft-ad-row">
+          <button id="btn-draft-take-all" class="tac-btn btn-amber" data-i18n="draftTakeAllAd">ЗАБРАТЬ ВСЕ 3 МОДУЛЯ [РЕКЛАМА]</button>
+          <button id="btn-draft-reroll" class="tac-btn btn-olive btn-sm" data-i18n="draftRerollAd">ОБНОВИТЬ ВЫБОР [РЕКЛАМА]</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MILITARY RANKS, SERVICE RECORD, HISTORY & CONTRACTS MODAL ==================== -->
+    <section id="modal-contracts" class="modal-screen hidden">
+      <div class="modal-panel panel-wide">
+        <div class="modal-header">
+          <h2 data-i18n="contractsTitle">ЛИЧНОЕ ДЕЛО, ЗВАНИЕ И НАГРАДЫ</h2>
+          <div class="header-right">
+            <div class="gold-badge">◈ <strong id="contracts-gold">0</strong></div>
+            <button class="tac-btn btn-sm modal-close" data-close="modal-contracts" data-i18n="back">НАЗАД</button>
+          </div>
+        </div>
+
+        <div class="rank-hero-card" id="rank-hero-card"></div>
+
+        <div class="sub-tabs contracts-tabs">
+          <button id="ctab-history" class="tab-btn active" data-i18n="ctabHistory">ДОСЬЕ И ИСТОРИЯ</button>
+          <button id="ctab-rewards" class="tab-btn" data-i18n="ctabRewards">ГРУЗ И КОНТРАКТЫ</button>
+          <button id="ctab-medals" class="tab-btn" data-i18n="ctabMedals">МЕДАЛИ (12)</button>
+        </div>
+
+        <div id="contracts-tab-history">
+          <div class="save-status-banner" id="service-save-status"></div>
+          <div class="buy-section-title" data-i18n="serviceStatsTitle">ПОСЛУЖНОЙ СПИСОК КОМАНДИРА</div>
+          <div id="service-record-grid" class="service-stats-grid"></div>
+
+          <div class="buy-section-title" data-i18n="conqueredCitiesTitle">ЗАХВАЧЕННЫЕ СТРАНЫ, ГОРОДА И ЗВЁЗДЫ</div>
+          <div id="conquered-cities-list" class="city-chips"></div>
+
+          <div class="buy-section-title" data-i18n="battleLogTitle">ЖУРНАЛ БОЕВЫХ ОПЕРАЦИЙ (ПОСЛЕДНИЕ 30 БОЁВ)</div>
+          <div id="battle-history-list" class="history-list"></div>
+        </div>
+
+        <div id="contracts-tab-rewards" class="hidden">
+          <div class="buy-section-title" data-i18n="dailyStreakTitle">ЕЖЕДНЕВНЫЙ ГРУЗ ВОЕНТОРГА (ДЕНЬ 1–7)</div>
+          <div id="daily-streak-grid" class="daily-streak-grid"></div>
+          <div class="daily-claim-row">
+            <button id="btn-daily-claim" class="tac-btn btn-olive btn-sm" data-i18n="dailyClaim">ЗАБРАТЬ ГРУЗ</button>
+            <button id="btn-daily-claim-2x" class="tac-btn btn-amber btn-sm" data-i18n="dailyClaim2x">ЗАБРАТЬ x2 [РЕКЛАМА]</button>
+          </div>
+
+          <div class="buy-section-title" data-i18n="contractsListTitle">БОЕВЫЕ КОНТРАКТЫ</div>
+          <div id="contracts-list" class="garage-upgrades"></div>
+        </div>
+
+        <div id="contracts-tab-medals" class="hidden">
+          <div class="buy-section-title" data-i18n="medalsListTitle">БОЕВЫЕ МЕДАЛИ И ДОСТИЖЕНИЯ (12)</div>
+          <div id="medals-list" class="medals-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAUSE OVERLAY ==================== -->
+    <section id="modal-pause" class="modal-screen hidden">
+      <div class="modal-panel panel-sm">
+        <h2 class="center-title" data-i18n="pausedTitle">БОЙ НА ПАУЗЕ</h2>
+        <div class="vertical-actions">
+          <button id="btn-pause-resume" class="tac-btn btn-amber btn-block" data-i18n="resume">ПРОДОЛЖИТЬ</button>
+          <button id="btn-pause-restart" class="tac-btn btn-olive btn-block" data-i18n="restart">ЗАНОВО</button>
+          <button id="btn-pause-worldmap" class="tac-btn btn-block hidden" data-i18n="toWorldMap">НА КАРТУ МИРА</button>
+          <button id="btn-pause-menu" class="tac-btn btn-crimson btn-block" data-i18n="menu">В МЕНЮ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VICTORY / DEFEAT OVERLAY ==================== -->
+    <section id="modal-result" class="modal-screen hidden">
+      <div class="modal-panel panel-sm">
+        <h2 id="result-title" class="center-title">VICTORY!</h2>
+        <div id="result-stars" class="result-stars">★★★</div>
+        <div id="result-reason" class="result-reason"></div>
+        <div id="result-stats" class="result-stats"></div>
+        <div class="vertical-actions">
+          <button id="btn-result-next-sector" class="tac-btn btn-amber btn-block hidden">ПРОРЫВ ДАЛЬШЕ: СЕКТОР 2 (СОХРАНИТЬ МОЩЬ!)</button>
+          <button id="btn-result-ad-double" class="tac-btn btn-amber btn-block hidden" data-i18n="adDoubleGold">x2 ВОЕННЫЙ БЮДЖЕТ [РЕКЛАМА]</button>
+          <button id="btn-result-ad-revive" class="tac-btn btn-olive btn-block hidden" data-i18n="adRevive">РЕМОНТ + ЩИТ И ПРОДОЛЖИТЬ</button>
+          <button id="btn-result-worldmap" class="tac-btn btn-amber btn-block hidden" data-i18n="toWorldMap">НА КАРТУ МИРА</button>
+          <button id="btn-result-retry" class="tac-btn btn-olive btn-block" data-i18n="restart">ЗАНОВО</button>
+          <button id="btn-result-garage" class="tac-btn btn-block" data-i18n="btnGarage">АРСЕНАЛ И АНГАР</button>
+          <button id="btn-result-menu" class="tac-btn btn-crimson btn-block" data-i18n="menu">В МЕНЮ</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

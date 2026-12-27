@@ -1,0 +1,18 @@
+{
+  "name": "IRON BASTION: TANK ASSAULT",
+  "short_name": "Iron Bastion",
+  "description": "Global Tactical Tank Warfare: 6 World Powers, 50 Conquerable Countries, 42 Vehicles, Real SAM/UAV/Missile Arsenals, Tank CS, Map Editor & LAN/Online Squad Multiplayer.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#090d10",
+  "theme_color": "#0d1317",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "iron-bastion-tanks",
+  "version": "1.0.0",
+  "description": "IRON BASTION: TANK ASSAULT — Modern 2.5D realistic Battle City reimagining with 24 campaign levels, 2P local co-op, Tank CS mode, Map Editor, offline PWA, and zero-dependency LAN/Wi-Fi multiplayer.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/server.mjs",
+    "start": "node scripts/server.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "keywords": [
+    "tanks",
+    "battle-city",
+    "canvas",
+    "lan-multiplayer",
+    "pwa",
+    "html5-game"
+  ],
+  "license": "MIT"
+}

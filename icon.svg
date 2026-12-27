@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1b2428"/>
+      <stop offset="100%" stop-color="#0b0f12"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5a6b52"/>
+      <stop offset="50%" stop-color="#3c4c37"/>
+      <stop offset="100%" stop-color="#222d20"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffd56b"/>
+      <stop offset="55%" stop-color="#e59c24"/>
+      <stop offset="100%" stop-color="#9e5d0c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="48%">
+      <stop offset="0%" stop-color="#e5a024" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#e5a024" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="76" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="76" fill="url(#glow)"/>
+  <path d="M256 36 L444 102 L444 268 C444 378 362 444 256 476 C150 444 68 378 68 268 L68 102 Z" fill="#141b1e" stroke="url(#gold)" stroke-width="14"/>
+  <path d="M256 64 L416 120 L416 264 C416 356 346 414 256 444 C166 414 96 356 96 264 L96 120 Z" fill="none" stroke="#364348" stroke-width="4" stroke-dasharray="10 6"/>
+  <!-- Tank Tracks -->
+  <rect x="138" y="190" width="46" height="196" rx="10" fill="#1c2225" stroke="#455054" stroke-width="5"/>
+  <rect x="328" y="190" width="46" height="196" rx="10" fill="#1c2225" stroke="#455054" stroke-width="5"/>
+  <g stroke="#2d363b" stroke-width="6">
+    <line x1="142" y1="216" x2="180" y2="216"/><line x1="142" y1="244" x2="180" y2="244"/>
+    <line x1="142" y1="272" x2="180" y2="272"/><line x1="142" y1="300" x2="180" y2="300"/>
+    <line x1="142" y1="328" x2="180" y2="328"/><line x1="142" y1="356" x2="180" y2="356"/>
+    <line x1="332" y1="216" x2="370" y2="216"/><line x1="332" y1="244" x2="370" y2="244"/>
+    <line x1="332" y1="272" x2="370" y2="272"/><line x1="332" y1="300" x2="370" y2="300"/>
+    <line x1="332" y1="328" x2="370" y2="328"/><line x1="332" y1="356" x2="370" y2="356"/>
+  </g>
+  <!-- Armored Hull -->
+  <rect x="176" y="204" width="160" height="170" rx="14" fill="url(#steel)" stroke="#889d7c" stroke-width="5"/>
+  <rect x="192" y="330" width="128" height="28" rx="4" fill="#232c22" stroke="#4d5d47" stroke-width="3"/>
+  <!-- Cannon Barrel -->
+  <rect x="242" y="96" width="28" height="156" rx="5" fill="#465742" stroke="#9eb392" stroke-width="4"/>
+  <rect x="234" y="86" width="44" height="24" rx="5" fill="#293427" stroke="url(#gold)" stroke-width="4"/>
+  <!-- Turret -->
+  <polygon points="214,224 298,224 316,272 294,322 218,322 196,272" fill="#4d6047" stroke="#a6bb99" stroke-width="5"/>
+  <circle cx="256" cy="274" r="30" fill="#2f3c2c" stroke="url(#gold)" stroke-width="5"/>
+  <!-- Star Emblem -->
+  <polygon points="256,250 262,268 281,268 266,279 272,297 256,286 240,297 246,279 231,268 250,268" fill="url(#gold)"/>
+</svg>
