@@ -524,11 +524,23 @@ export class GameRenderer {
   }
 
   setDpr(dpr) {
+    this.setViewport(this.viewW || WORLD_W, this.viewH || WORLD_H, dpr);
+  }
+
+  setViewport(cssW, cssH, dpr = 1) {
+    const w = Math.max(260, Math.round(cssW || WORLD_W));
+    const h = Math.max(180, Math.round(cssH || WORLD_H));
     const clamped = Math.max(1, Math.min(2, dpr || 1));
-    if (this.dpr === clamped && this.canvas.width === Math.round(WORLD_W * clamped)) return;
+    const pw = Math.round(w * clamped);
+    const ph = Math.round(h * clamped);
+    if (this.dpr === clamped && this.viewW === w && this.viewH === h && this.canvas.width === pw && this.canvas.height === ph) {
+      return;
+    }
     this.dpr = clamped;
-    this.canvas.width = Math.round(WORLD_W * clamped);
-    this.canvas.height = Math.round(WORLD_H * clamped);
+    this.viewW = w;
+    this.viewH = h;
+    this.canvas.width = pw;
+    this.canvas.height = ph;
   }
 
   resizeWorld(worldW = WORLD_W, worldH = WORLD_H) {
@@ -788,22 +800,29 @@ export class GameRenderer {
     const {
       map, tanks, bullets, particles, wrecks, powerups, popups, hqs,
       depots, structures, drones, airMissiles, ballisticStrikes, aaTracers, flashes, smokeScreens = [],
-      thermalMode, playerGear, cameraX = 0, cameraY = 0, cameraZoom = 1, touchAimActive = false,
+      thermalMode, playerGear, cameraX = 0, cameraY = 0, cameraScale = 1, touchAimActive = false,
       isBreakthroughMode = false,
       time, shake, damageFlash, spawnTelegraphs, localPlayerIds,
       targetingMode, targetingMeta, mousePos
     } = state;
     const biome = map.biome;
-    const zoom = cameraZoom || 1;
-    const camX = Math.round(cameraX || 0);
-    const camY = Math.round(cameraY || 0);
+    const vw = this.viewW || WORLD_W;
+    const vh = this.viewH || WORLD_H;
+    const sc = cameraScale || 1;
+    const camX = cameraX || 0;
+    const camY = cameraY || 0;
+    const visH = vh / sc;
 
-    // Maintain crisp Retina DPR transform every frame
+    // Maintain crisp Retina DPR transform every frame across the FULL 100% viewport!
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.save();
     if (thermalMode) {
       ctx.filter = 'grayscale(100%) contrast(138%) brightness(88%)';
     }
+
+    // Seamless tactical outer terrain fill (eliminates harsh black bars on ANY screen aspect ratio!)
+    ctx.fillStyle = biome.groundB || '#0d1418';
+    ctx.fillRect(0, 0, vw, vh);
 
     if (shake > 0.2) {
       const sx = (Math.random() * 2 - 1) * shake;
@@ -811,21 +830,34 @@ export class GameRenderer {
       ctx.translate(sx, sy);
     }
 
-    // ---- WORLD CAMERA PASS (supports tall Breakthrough fronts + mobile big-tank zoom!) ----
+    // ---- WORLD CAMERA PASS (100% Fullscreen Edge-to-Edge Viewport!) ----
     ctx.save();
-    if (zoom !== 1) ctx.scale(zoom, zoom);
+    ctx.scale(sc, sc);
     ctx.translate(-camX, -camY);
 
-    // 1. Gritty satellite terrain backdrop (tiled seamlessly across tall fronts)
-    const groundImg = this._getGroundCanvas(map.biomeId);
+    // Subtle extended recon grid beyond playable arena fence
+    const totalW = map.worldW || WORLD_W;
     const totalH = map.worldH || WORLD_H;
-    const firstTileY = Math.floor(camY / WORLD_H) * WORLD_H;
-    for (let gy = firstTileY; gy < camY + WORLD_H + WORLD_H && gy < totalH + WORLD_H; gy += WORLD_H) {
+    const groundImg = this._getGroundCanvas(map.biomeId);
+
+    // 1. Gritty satellite terrain backdrop (tiled seamlessly across arena)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, totalW, totalH);
+    ctx.clip();
+    const firstTileY = Math.max(0, Math.floor(camY / WORLD_H) * WORLD_H);
+    for (let gy = firstTileY; gy < camY + visH + WORLD_H && gy < totalH + WORLD_H; gy += WORLD_H) {
       ctx.drawImage(groundImg, 0, gy);
     }
+    ctx.restore();
 
-    // 2. Water & Ice ground-level tiles (culled to visible camera rows)
-    this._drawFlatTiles(ctx, map, time, camY);
+    // Crisp tactical perimeter fence around playable combat sector
+    ctx.strokeStyle = 'rgba(226, 157, 35, 0.36)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, totalW - 2, totalH - 2);
+
+    // 2. Water & Ice ground-level tiles (culled to full dynamic camera height)
+    this._drawFlatTiles(ctx, map, time, camY, visH);
 
     // 3. Capturable Strategic Supply Depots & Breakthrough Frontline Checkpoints
     if (depots && depots.length > 0) {
@@ -856,7 +888,7 @@ export class GameRenderer {
     }
 
     // 6. 2.5D Extruded Weathered Brick, Steel Walls & Explosive Fuel Cisterns
-    this._drawExtrudedWalls(ctx, map, time, camY);
+    this._drawExtrudedWalls(ctx, map, time, camY, visH);
 
     // 7. Fortified Eagle Command HQ(s)
     for (const hq of hqs) {
@@ -1017,8 +1049,8 @@ export class GameRenderer {
       this._drawBullet(ctx, b, time);
     }
 
-    // 13. Swaying Forest Canopy OVER ground units (culled to camera rows)
-    this._drawFoliage(ctx, map, tanks, localPlayerIds, time, camY);
+    // 13. Swaying Forest Canopy OVER ground units (culled to full camera height)
+    this._drawFoliage(ctx, map, tanks, localPlayerIds, time, camY, visH);
 
     // 13.5. Tactical Thermal Smoke Screens (concealment clouds breaking enemy AI & drone lock!)
     if (smokeScreens && smokeScreens.length > 0) {
@@ -1101,37 +1133,24 @@ export class GameRenderer {
       this._drawBreakthroughCompass(ctx, map, tanks, depots, hqs, time);
     }
 
-    // 20. Tactical UAV/Satellite Optics Frame, Corner Telemetry & Damage Vignette
-    const frameCol = thermalMode ? 'rgba(226, 232, 240, 0.35)' : 'rgba(205, 155, 55, 0.22)';
-    const bracketCol = thermalMode ? 'rgba(241, 245, 249, 0.65)' : 'rgba(229, 160, 36, 0.45)';
-    ctx.strokeStyle = frameCol;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(1, 1, WORLD_W - 2, WORLD_H - 2);
+    // 20. Tactical UAV/Satellite Optics Frame & Damage Vignette (Full Viewport!)
+    const bracketCol = thermalMode ? 'rgba(241, 245, 249, 0.55)' : 'rgba(229, 160, 36, 0.34)';
     ctx.strokeStyle = bracketCol;
-    ctx.lineWidth = 2;
-    const cb = 16;
+    ctx.lineWidth = 1.6;
+    const cb = 14;
     ctx.beginPath();
-    ctx.moveTo(8, 8 + cb); ctx.lineTo(8, 8); ctx.lineTo(8 + cb, 8);
-    ctx.moveTo(WORLD_W - 8 - cb, 8); ctx.lineTo(WORLD_W - 8, 8); ctx.lineTo(WORLD_W - 8, 8 + cb);
-    ctx.moveTo(8, WORLD_H - 8 - cb); ctx.lineTo(8, WORLD_H - 8); ctx.lineTo(8 + cb, WORLD_H - 8);
-    ctx.moveTo(WORLD_W - 8 - cb, WORLD_H - 8); ctx.lineTo(WORLD_W - 8, WORLD_H - 8); ctx.lineTo(WORLD_W - 8, WORLD_H - 8 - cb);
+    ctx.moveTo(6, 6 + cb); ctx.lineTo(6, 6); ctx.lineTo(6 + cb, 6);
+    ctx.moveTo(vw - 6 - cb, 6); ctx.lineTo(vw - 6, 6); ctx.lineTo(vw - 6, 6 + cb);
+    ctx.moveTo(6, vh - 6 - cb); ctx.lineTo(6, vh - 6); ctx.lineTo(6 + cb, vh - 6);
+    ctx.moveTo(vw - 6 - cb, vh - 6); ctx.lineTo(vw - 6, vh - 6); ctx.lineTo(vw - 6, vh - 6 - cb);
     ctx.stroke();
 
-    // Subtle satellite optics watermark (adds serious recon-feed realism without blocking gameplay)
-    ctx.font = '700 9px Consolas, monospace';
-    ctx.fillStyle = thermalMode ? 'rgba(241, 245, 249, 0.62)' : 'rgba(229, 160, 36, 0.44)';
-    ctx.textAlign = 'left';
-    ctx.fillText(thermalMode ? 'OPTICS: FLIR-WHOT // IR-LOCK' : 'SAT-LINK: EO-HD // LIVE', 16, 20);
-    ctx.textAlign = 'right';
-    const gTxt = playerGear === 1 ? 'TRN I · LOW' : playerGear === 3 ? 'TRN III · OVD' : 'TRN II · CMB';
-    ctx.fillText(gTxt, WORLD_W - 16, 20);
-
     if (damageFlash > 0.01) {
-      const vg = ctx.createRadialGradient(WORLD_W / 2, WORLD_H / 2, WORLD_H * 0.25, WORLD_W / 2, WORLD_H / 2, WORLD_W * 0.65);
+      const vg = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.25, vw / 2, vh / 2, Math.max(vw, vh) * 0.65);
       vg.addColorStop(0, 'rgba(217, 56, 41, 0)');
       vg.addColorStop(1, `rgba(217, 56, 41, ${Math.min(0.48, damageFlash * 0.45)})`);
       ctx.fillStyle = vg;
-      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      ctx.fillRect(0, 0, vw, vh);
     }
 
     ctx.restore();
@@ -1208,10 +1227,12 @@ export class GameRenderer {
   }
 
   _drawBattlefieldHaze(ctx, time) {
+    const vw = this.viewW || WORLD_W;
+    const vh = this.viewH || WORLD_H;
     ctx.save();
     for (const b of this.smokeBanks) {
-      const px = ((b.x + time * b.speed) % (WORLD_W + b.rx * 2)) - b.rx;
-      const py = b.y + Math.sin(time * 0.35 + b.x) * 14;
+      const px = ((b.x + time * b.speed) % (vw + b.rx * 2)) - b.rx;
+      const py = (b.y / WORLD_H) * vh + Math.sin(time * 0.35 + b.x) * 14;
       const g = ctx.createRadialGradient(px, py, 6, px, py, b.rx);
       g.addColorStop(0, `rgba(175, 178, 172, ${b.alpha})`);
       g.addColorStop(1, 'rgba(175, 178, 172, 0)');
@@ -1269,15 +1290,17 @@ export class GameRenderer {
   }
 
   _drawThermalScreenOverlay(ctx, time) {
+    const vw = this.viewW || WORLD_W;
+    const vh = this.viewH || WORLD_H;
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.11)';
-    for (let y = (Math.floor(time * 24) % 4); y < WORLD_H; y += 4) {
-      ctx.fillRect(0, y, WORLD_W, 1);
+    for (let y = (Math.floor(time * 24) % 4); y < vh; y += 4) {
+      ctx.fillRect(0, y, vw, 1);
     }
     ctx.strokeStyle = 'rgba(241, 245, 249, 0.34)';
     ctx.lineWidth = 1;
-    const cx = WORLD_W / 2;
-    const cy = WORLD_H / 2;
+    const cx = vw / 2;
+    const cy = vh / 2;
     ctx.beginPath();
     ctx.moveTo(cx - 28, cy); ctx.lineTo(cx - 10, cy);
     ctx.moveTo(cx + 10, cy); ctx.lineTo(cx + 28, cy);
@@ -1289,9 +1312,13 @@ export class GameRenderer {
 
   // Vertical Frontline Conquest Compass Bar on Right Edge (Breakthrough Mode!)
   _drawBreakthroughCompass(ctx, map, tanks, depots, hqs, time) {
-    const barX = WORLD_W - 22;
-    const barTop = 58;
-    const barH = WORLD_H - 116;
+    const vw = this.viewW || WORLD_W;
+    const vh = this.viewH || WORLD_H;
+    const compact = vh <= 480;
+    const barX = vw - (compact ? 14 : 20);
+    const barTop = compact ? 46 : 62;
+    const barBot = compact ? 156 : 196;
+    const barH = Math.max(80, vh - barTop - barBot);
     const worldH = map.worldH || WORLD_H;
     const toBarY = (wy) => barTop + (wy / worldH) * barH;
 
@@ -2073,12 +2100,12 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  _drawFlatTiles(ctx, map, time, camY = 0) {
+  _drawFlatTiles(ctx, map, time, camY = 0, visH = WORLD_H) {
     const biome = map.biome;
     const gH = map.gridH || GRID_H;
     const gW = map.gridW || GRID_W;
     const rStart = Math.max(0, Math.floor(camY / TILE_SIZE) - 1);
-    const rEnd = Math.min(gH - 1, Math.ceil((camY + WORLD_H) / TILE_SIZE) + 1);
+    const rEnd = Math.min(gH - 1, Math.ceil((camY + visH) / TILE_SIZE) + 1);
     for (let r = rStart; r <= rEnd; r++) {
       for (let c = 0; c < gW; c++) {
         const t = map.tiles[r][c];
@@ -2164,13 +2191,13 @@ export class GameRenderer {
   }
 
   // ---- Gritty Weathered Brickwork, Steel Concrete Walls & Explosive Fuel Cisterns ----
-  _drawExtrudedWalls(ctx, map, time, camY = 0) {
+  _drawExtrudedWalls(ctx, map, time, camY = 0, visH = WORLD_H) {
     const biome = map.biome;
     const half = TILE_SIZE / 2;
     const gH = map.gridH || GRID_H;
     const gW = map.gridW || GRID_W;
     const rStart = Math.max(0, Math.floor(camY / TILE_SIZE) - 1);
-    const rEnd = Math.min(gH - 1, Math.ceil((camY + WORLD_H) / TILE_SIZE) + 1);
+    const rEnd = Math.min(gH - 1, Math.ceil((camY + visH) / TILE_SIZE) + 1);
 
     // Pass 1: Deep directional cast shadows
     ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
@@ -2605,12 +2632,12 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  _drawFoliage(ctx, map, tanks, localPlayerIds, time, camY = 0) {
+  _drawFoliage(ctx, map, tanks, localPlayerIds, time, camY = 0, visH = WORLD_H) {
     const biome = map.biome;
     const gH = map.gridH || GRID_H;
     const gW = map.gridW || GRID_W;
     const rStart = Math.max(0, Math.floor(camY / TILE_SIZE) - 1);
-    const rEnd = Math.min(gH - 1, Math.ceil((camY + WORLD_H) / TILE_SIZE) + 1);
+    const rEnd = Math.min(gH - 1, Math.ceil((camY + visH) / TILE_SIZE) + 1);
     for (let r = rStart; r <= rEnd; r++) {
       for (let c = 0; c < gW; c++) {
         if (map.tiles[r][c] !== TILE.BUSH) continue;
@@ -2697,19 +2724,21 @@ export class GameRenderer {
 
   _drawWeather(ctx, weather, time) {
     if (!weather) return;
+    const vw = this.viewW || WORLD_W;
+    const vh = this.viewH || WORLD_H;
     ctx.save();
     for (const w of this.weatherParticles) {
       if (weather === 'snow') {
-        const px = (w.x + time * 20 * w.v + Math.sin(time * 2 + w.y * 0.04) * 14) % WORLD_W;
-        const py = (w.y + time * 46 * w.v) % WORLD_H;
+        const px = (w.x * (vw / WORLD_W) + time * 20 * w.v + Math.sin(time * 2 + w.y * 0.04) * 14) % vw;
+        const py = (w.y * (vh / WORLD_H) + time * 46 * w.v) % vh;
         ctx.fillStyle = 'rgba(235, 244, 250, 0.48)';
         ctx.beginPath();
-        ctx.arc(px < 0 ? px + WORLD_W : px, py, w.s * 0.85, 0, Math.PI * 2);
+        ctx.arc(px < 0 ? px + vw : px, py, w.s * 0.85, 0, Math.PI * 2);
         ctx.fill();
       } else if (weather === 'rain') {
-        const px = (w.x - time * 95 * w.v) % WORLD_W;
-        const py = (w.y + time * 330 * w.v) % WORLD_H;
-        const rx = px < 0 ? px + WORLD_W : px;
+        const px = (w.x * (vw / WORLD_W) - time * 95 * w.v) % vw;
+        const py = (w.y * (vh / WORLD_H) + time * 330 * w.v) % vh;
+        const rx = px < 0 ? px + vw : px;
         ctx.strokeStyle = 'rgba(175, 205, 225, 0.24)';
         ctx.lineWidth = 1.1;
         ctx.beginPath();
@@ -2717,15 +2746,15 @@ export class GameRenderer {
         ctx.lineTo(rx - 4, py + 15);
         ctx.stroke();
       } else if (weather === 'sand') {
-        const px = (w.x + time * 72 * w.v) % WORLD_W;
-        const py = (w.y + time * 14 * w.v) % WORLD_H;
+        const px = (w.x * (vw / WORLD_W) + time * 72 * w.v) % vw;
+        const py = (w.y * (vh / WORLD_H) + time * 14 * w.v) % vh;
         ctx.fillStyle = 'rgba(225, 195, 145, 0.18)';
         ctx.fillRect(px, py, w.s * 2.4, 1.2);
       } else {
-        const px = (w.x + time * 14 * w.v) % WORLD_W;
-        const py = (w.y - time * 10 * w.v) % WORLD_H;
+        const px = (w.x * (vw / WORLD_W) + time * 14 * w.v) % vw;
+        const py = (w.y * (vh / WORLD_H) - time * 10 * w.v) % vh;
         ctx.fillStyle = 'rgba(245, 195, 130, 0.14)';
-        ctx.fillRect(px, py < 0 ? py + WORLD_H : py, w.s, w.s);
+        ctx.fillRect(px, py < 0 ? py + vh : py, w.s, w.s);
       }
     }
     ctx.restore();

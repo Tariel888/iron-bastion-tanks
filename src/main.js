@@ -294,27 +294,17 @@ function syncDifficultyUI() {
 }
 
 // Automatic pixel-exact responsive Battlefield Stage fitting for EVERY screen size & aspect ratio!
+// True 100% Edge-to-Edge Fullscreen Dynamic Viewport Fitting for EVERY device & orientation!
 function fitBattlefieldStage() {
   const area = $('stage-area');
   const wrap = $('stage-wrap');
   if (!area || !wrap) return;
   const rect = area.getBoundingClientRect();
-  const isLandMobile = window.innerHeight <= 540 && window.innerWidth > window.innerHeight;
-  const padX = isLandMobile ? 4 : 10;
-  const padY = isLandMobile ? 2 : 8;
-  const availW = Math.max(240, rect.width - padX);
-  const availH = Math.max(180, rect.height - padY);
-  const aspect = 832 / 640; // 1.3
-
-  let w = availW;
-  let h = w / aspect;
-  if (h > availH) {
-    h = availH;
-    w = h * aspect;
-  }
-  wrap.style.width = `${Math.floor(w)}px`;
-  wrap.style.height = 'auto';
-  engine.renderer.setDpr(Math.min(2, window.devicePixelRatio || 1));
+  const w = Math.max(260, Math.round(rect.width || window.innerWidth));
+  const h = Math.max(180, Math.round(rect.height || window.innerHeight));
+  wrap.style.width = `${w}px`;
+  wrap.style.height = `${h}px`;
+  engine.setViewport(w, h, Math.min(2, window.devicePixelRatio || 1), touchDeviceDetected);
 }
 
 async function persistSave() {
@@ -2028,14 +2018,17 @@ async function showResultModal(summary) {
   syncTouchControlsVisibility();
 }
 
-// ---------------- Mobile Twin-Stick Virtual Gamepad (Left: Drive | Right: 360° Turret Aim + Fire!) ----------------
+// ---------------- Bulletproof Native iOS / Android Twin-Stick Multi-Touch Gamepad ----------------
 function bindTouchControls() {
   const pad = $('touch-stick-p1');
   const knob = $('stick-knob-p1');
   const aimPad = $('touch-aim-pad');
   const fireKnob = $('touch-fire-p1');
-  let stickPointerId = null;
-  let firePointerId = null;
+
+  let stickTouchId = null;
+  let fireTouchId = null;
+  let stickMouseActive = false;
+  let fireMouseActive = false;
   let fireDown = false;
   let stickDx = 0;
   let stickDy = 0;
@@ -2045,14 +2038,14 @@ function bindTouchControls() {
 
   const push = () => engine.setTouchInput(1, stickDx, stickDy, fireDown, aimDx, aimDy, aimActive);
 
-  function updateStick(ev) {
+  function updateStickXY(clientX, clientY) {
     const rect = pad.getBoundingClientRect();
     if (rect.width <= 0) return;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const maxR = rect.width * 0.38;
-    let dx = ev.clientX - cx;
-    let dy = ev.clientY - cy;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
     const dist = Math.hypot(dx, dy);
     if (dist > maxR) {
       dx = (dx / dist) * maxR;
@@ -2064,14 +2057,23 @@ function bindTouchControls() {
     push();
   }
 
-  function updateAimStick(ev) {
+  function resetStick() {
+    stickTouchId = null;
+    stickMouseActive = false;
+    stickDx = 0;
+    stickDy = 0;
+    knob.style.transform = 'translate(-50%, -50%)';
+    push();
+  }
+
+  function updateAimXY(clientX, clientY) {
     const rect = aimPad.getBoundingClientRect();
     if (rect.width <= 0) return;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const maxR = rect.width * 0.34;
-    let dx = ev.clientX - cx;
-    let dy = ev.clientY - cy;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
     const dist = Math.hypot(dx, dy);
     if (dist > maxR) {
       dx = (dx / dist) * maxR;
@@ -2084,49 +2086,9 @@ function bindTouchControls() {
     push();
   }
 
-  pad.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    sound.unlock();
-    stickPointerId = e.pointerId;
-    pad.setPointerCapture?.(e.pointerId);
-    updateStick(e);
-  });
-
-  pad.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== stickPointerId) return;
-    e.preventDefault();
-    updateStick(e);
-  });
-
-  const endStick = (e) => {
-    if (e.pointerId !== stickPointerId) return;
-    stickPointerId = null;
-    stickDx = 0;
-    stickDy = 0;
-    knob.style.transform = 'translate(-50%, -50%)';
-    push();
-  };
-  pad.addEventListener('pointerup', endStick);
-  pad.addEventListener('pointercancel', endStick);
-
-  // Right Twin-Stick: Tap center to fire (auto-assist), OR drag 360° to aim turret + fire simultaneously!
-  aimPad.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    sound.unlock();
-    firePointerId = e.pointerId;
-    aimPad.setPointerCapture?.(e.pointerId);
-    aimPad.classList.add('firing');
-    fireDown = true;
-    updateAimStick(e);
-  });
-  aimPad.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== firePointerId) return;
-    e.preventDefault();
-    updateAimStick(e);
-  });
-  const endFire = (e) => {
-    if (firePointerId !== null && e.pointerId !== firePointerId) return;
-    firePointerId = null;
+  function resetAim() {
+    fireTouchId = null;
+    fireMouseActive = false;
     fireDown = false;
     aimDx = 0;
     aimDy = 0;
@@ -2134,50 +2096,174 @@ function bindTouchControls() {
     aimPad.classList.remove('firing');
     fireKnob.style.transform = 'translate(-50%, -50%)';
     push();
+  }
+
+  const findTouch = (touchList, id) => {
+    if (id === null || !touchList) return null;
+    for (let i = 0; i < touchList.length; i++) {
+      if (touchList[i].identifier === id) return touchList[i];
+    }
+    return null;
   };
-  aimPad.addEventListener('pointerup', endFire);
-  aimPad.addEventListener('pointercancel', endFire);
+
+  // --- Native Touch Events (100% Reliable on iOS Safari, iPhone Telegram WebView & Android Chrome!) ---
+  pad.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    sound.unlock();
+    const tch = e.changedTouches[0];
+    if (!tch) return;
+    stickTouchId = tch.identifier;
+    updateStickXY(tch.clientX, tch.clientY);
+  }, { passive: false });
+
+  pad.addEventListener('touchmove', (e) => {
+    const tch = findTouch(e.touches, stickTouchId) || e.changedTouches[0];
+    if (!tch) return;
+    e.preventDefault();
+    stickTouchId = tch.identifier;
+    updateStickXY(tch.clientX, tch.clientY);
+  }, { passive: false });
+
+  const onStickTouchEnd = (e) => {
+    if (stickTouchId === null) return;
+    if (!findTouch(e.touches, stickTouchId)) {
+      resetStick();
+    }
+  };
+  pad.addEventListener('touchend', onStickTouchEnd, { passive: true });
+  pad.addEventListener('touchcancel', onStickTouchEnd, { passive: true });
+
+  aimPad.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    sound.unlock();
+    const tch = e.changedTouches[0];
+    if (!tch) return;
+    fireTouchId = tch.identifier;
+    fireDown = true;
+    aimPad.classList.add('firing');
+    updateAimXY(tch.clientX, tch.clientY);
+  }, { passive: false });
+
+  aimPad.addEventListener('touchmove', (e) => {
+    const tch = findTouch(e.touches, fireTouchId) || e.changedTouches[0];
+    if (!tch) return;
+    e.preventDefault();
+    fireTouchId = tch.identifier;
+    updateAimXY(tch.clientX, tch.clientY);
+  }, { passive: false });
+
+  const onAimTouchEnd = (e) => {
+    if (fireTouchId === null) return;
+    if (!findTouch(e.touches, fireTouchId)) {
+      resetAim();
+    }
+  };
+  aimPad.addEventListener('touchend', onAimTouchEnd, { passive: true });
+  aimPad.addEventListener('touchcancel', onAimTouchEnd, { passive: true });
+
+  // Global touch reconciliation: NEVER allow orphaned/stuck fingers on iOS WKWebView!
+  window.addEventListener('touchmove', (e) => {
+    if (stickTouchId !== null) {
+      const s = findTouch(e.touches, stickTouchId);
+      if (s) updateStickXY(s.clientX, s.clientY);
+      else resetStick();
+    }
+    if (fireTouchId !== null) {
+      const f = findTouch(e.touches, fireTouchId);
+      if (f) updateAimXY(f.clientX, f.clientY);
+      else resetAim();
+    }
+  }, { passive: true });
+
+  const reconcileAllTouches = (e) => {
+    if (stickTouchId !== null && !findTouch(e.touches, stickTouchId)) resetStick();
+    if (fireTouchId !== null && !findTouch(e.touches, fireTouchId)) resetAim();
+  };
+  window.addEventListener('touchend', reconcileAllTouches, { passive: true });
+  window.addEventListener('touchcancel', reconcileAllTouches, { passive: true });
+
+  // --- Mouse/Pen Fallback (for desktop ?touch=1 preview without touching native iOS touch flow!) ---
+  pad.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;
+    e.preventDefault();
+    sound.unlock();
+    stickMouseActive = true;
+    pad.setPointerCapture?.(e.pointerId);
+    updateStickXY(e.clientX, e.clientY);
+  });
+  pad.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' || !stickMouseActive) return;
+    e.preventDefault();
+    updateStickXY(e.clientX, e.clientY);
+  });
+  const endMouseStick = (e) => {
+    if (e.pointerType === 'touch' || !stickMouseActive) return;
+    resetStick();
+  };
+  pad.addEventListener('pointerup', endMouseStick);
+  pad.addEventListener('pointercancel', endMouseStick);
+
+  aimPad.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') return;
+    e.preventDefault();
+    sound.unlock();
+    fireMouseActive = true;
+    fireDown = true;
+    aimPad.classList.add('firing');
+    aimPad.setPointerCapture?.(e.pointerId);
+    updateAimXY(e.clientX, e.clientY);
+  });
+  aimPad.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch' || !fireMouseActive) return;
+    e.preventDefault();
+    updateAimXY(e.clientX, e.clientY);
+  });
+  const endMouseAim = (e) => {
+    if (e.pointerType === 'touch' || !fireMouseActive) return;
+    resetAim();
+  };
+  aimPad.addEventListener('pointerup', endMouseAim);
+  aimPad.addEventListener('pointercancel', endMouseAim);
 
   // Mobile quick Smoke & Speed Gear buttons on the Gamepad Deck
   const touchSmk = $('touch-smoke-btn');
   if (touchSmk) {
-    touchSmk.addEventListener('pointerdown', (e) => {
+    const fireSmoke = (e) => {
       e.preventDefault();
       sound.unlock();
       engine.triggerSmokeScreen();
-    });
+    };
+    touchSmk.addEventListener('touchstart', fireSmoke, { passive: false });
+    touchSmk.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') fireSmoke(e); });
   }
   const touchGear = $('touch-gear-btn');
   if (touchGear) {
-    touchGear.addEventListener('pointerdown', (e) => {
+    const shiftGear = (e) => {
       e.preventDefault();
       sound.unlock();
       engine.setGear((engine.playerGear % 3) + 1);
-    });
+    };
+    touchGear.addEventListener('touchstart', shiftGear, { passive: false });
+    touchGear.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') shiftGear(e); });
   }
 
   // Reveal mobile gamepad & auto-enable Big-Tank Camera Zoom on first real finger touch!
-  window.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch' && !touchDeviceDetected) {
+  const markTouch = () => {
+    if (!touchDeviceDetected) {
       touchDeviceDetected = true;
       engine.setMobileZoom(true);
       syncTouchControlsVisibility();
+      fitBattlefieldStage();
     }
+  };
+  window.addEventListener('touchstart', markTouch, { passive: true, capture: true });
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') markTouch();
   }, { passive: true, capture: true });
 
   window.addEventListener('blur', () => {
-    stickPointerId = null;
-    firePointerId = null;
-    stickDx = 0;
-    stickDy = 0;
-    aimDx = 0;
-    aimDy = 0;
-    aimActive = false;
-    fireDown = false;
-    aimPad.classList.remove('firing');
-    knob.style.transform = 'translate(-50%, -50%)';
-    fireKnob.style.transform = 'translate(-50%, -50%)';
-    push();
+    resetStick();
+    resetAim();
   });
 }
 
@@ -2591,6 +2677,7 @@ function bindUI() {
     } else if (lastMatchLaunch) {
       engine.setPaused(false);
       lastMatchLaunch();
+      syncTouchControlsVisibility();
     }
   };
   $('btn-pause-worldmap').onclick = () => {
@@ -2634,6 +2721,7 @@ function bindUI() {
       await platform.showInterstitial();
       enterGameplayUI();
       lastMatchLaunch();
+      syncTouchControlsVisibility();
     }
   };
   $('btn-result-garage').onclick = () => {

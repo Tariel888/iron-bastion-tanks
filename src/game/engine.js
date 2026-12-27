@@ -96,14 +96,16 @@ export class GameEngine {
     this.escalationCycle = 1;
     this.difficulty = 'officer';
 
-    // Tactical driving transmission, Optics & Dynamic Follow Camera (Breakthrough + Mobile Big-Tank Zoom!)
+    // Tactical driving transmission, Optics & True Fullscreen Dynamic Camera
     this.playerGear = 2;       // 1 = Low (52%), 2 = Combat (100%), 3 = Overdrive (136%)
     this.thermalMode = false;  // FLIR White-Hot Thermal Optics toggle [V]
+    this.viewCssW = WORLD_W;
+    this.viewCssH = WORLD_H;
     this.cameraX = 0;
     this.cameraY = 0;
-    this.cameraZoom = 1.0;
+    this.cameraScale = 1.0;
     this.mobileZoomEnabled = false;
-    this.preferredMobileZoom = 1.38;
+    this.touchDevice = false;
 
     // Forward Breakthrough (Infinite Land Conquest) & Roguelite Power Draft State
     this.breakthroughSector = 1;
@@ -264,15 +266,17 @@ export class GameEngine {
     const updatePointerPos = (ev) => {
       const rect = this.canvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const zoom = this.cameraZoom || 1;
-      this.mouse.x = ((ev.clientX - rect.left) / rect.width) * (WORLD_W / zoom) + this.cameraX;
-      this.mouse.y = ((ev.clientY - rect.top) / rect.height) * (WORLD_H / zoom) + this.cameraY;
+      const sc = this.cameraScale || 1;
+      const sx = ((ev.clientX - rect.left) / rect.width) * this.viewCssW;
+      const sy = ((ev.clientY - rect.top) / rect.height) * this.viewCssH;
+      this.mouse.x = (sx / sc) + this.cameraX;
+      this.mouse.y = (sy / sc) + this.cameraY;
       this.mouse.lastMove = this.time;
       this.mouse.lastType = ev.pointerType || 'mouse';
     };
 
     this.canvas.addEventListener('pointermove', (ev) => {
-      if (ev.pointerType === 'touch' && !this.mouse.down && !this.targetingMode) return;
+      if (ev.pointerType === 'touch' && !this.targetingMode) return;
       updatePointerPos(ev);
     });
     this.canvas.addEventListener('pointerdown', (ev) => {
@@ -286,6 +290,11 @@ export class GameEngine {
       }
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
       sound.unlock();
+      // On touchscreens outside tactical placement mode, twin-sticks control driving & aiming cleanly
+      // so accidental edge touches on the canvas NEVER hijack the turret or jam shooting!
+      if (ev.pointerType === 'touch' && !this.targetingMode) {
+        return;
+      }
       updatePointerPos(ev);
 
       // Click/Tap-to-execute when tactical targeting / deployment cursor is active!
@@ -826,6 +835,43 @@ export class GameEngine {
     } else {
       this.touchP1 = { dx, dy, fire, aimDx, aimDy, aimActive };
     }
+  }
+
+  setViewport(cssW, cssH, dpr = 1, isTouch = false) {
+    this.viewCssW = Math.max(260, Math.round(cssW || WORLD_W));
+    this.viewCssH = Math.max(180, Math.round(cssH || WORLD_H));
+    this.touchDevice = Boolean(isTouch);
+    this.renderer.setViewport(this.viewCssW, this.viewCssH, dpr);
+    const sc = this._computeTargetCameraScale();
+    if (!this.cameraScale || Math.abs(this.cameraScale - sc) > 0.35) {
+      this.cameraScale = sc;
+    }
+  }
+
+  _computeTargetCameraScale() {
+    const vw = this.viewCssW || WORLD_W;
+    const vh = this.viewCssH || WORLD_H;
+    // Full-bleed edge-to-edge live demo backdrop behind Main Menu
+    if (this.mode === 'demo') {
+      return Math.max(vw / WORLD_W, vh / WORLD_H);
+    }
+    const isLandscapeMobile = vw > vh && (vh <= 560 || (this.touchDevice && vw <= 1024));
+    const isPortraitMobile = vh >= vw && (vw <= 680 || this.touchDevice);
+
+    if (isLandscapeMobile) {
+      // Horizontal Phone: Fill 100% WIDTH edge-to-edge (ZERO side black bars!) + big crisp tanks!
+      const baseFillW = Math.max(vw / WORLD_W, vh / 440);
+      return this.mobileZoomEnabled ? Math.max(baseFillW * 1.28, vw / 620) : baseFillW;
+    }
+    if (isPortraitMobile) {
+      // Vertical Phone: Fill 100% screen top-to-bottom & edge-to-edge with large detailed tanks!
+      return this.mobileZoomEnabled
+        ? Math.max(vw / 460, 0.80)
+        : Math.max(vw / 680, 0.56);
+    }
+    // Desktop / Tablet Widescreen: Full crisp viewport fill + optional 1.35x close-up zoom
+    const fit = Math.min(vw / WORLD_W, vh / WORLD_H);
+    return this.mobileZoomEnabled ? fit * 1.35 : fit;
   }
 
   setMobileZoom(enabled) {
@@ -2149,7 +2195,7 @@ export class GameEngine {
         playerGear: this.playerGear,
         cameraX: this.cameraX,
         cameraY: this.cameraY,
-        cameraZoom: this.cameraZoom,
+        cameraScale: this.cameraScale,
         touchAimActive: Boolean(this.touchP1?.aimActive && Math.hypot(this.touchP1.aimDx || 0, this.touchP1.aimDy || 0) > 0.14),
         isBreakthroughMode: this.isBreakthroughMode,
         time: this.time,
@@ -2309,28 +2355,34 @@ export class GameEngine {
     // Mounted Roof Anti-Drone AA Turrets & SPAAG Radar Interception
     this._updateTankRoofAA(dt);
 
-    // Smooth Follow Camera + Tactical Mobile Close-Up Zoom (keeps tanks big & detailed on every phone!)
-    const targetZoom = this.mode === 'demo' ? 1.0 : (this.mobileZoomEnabled ? this.preferredMobileZoom : 1.0);
-    this.cameraZoom += (targetZoom - this.cameraZoom) * Math.min(1, dt * 7.5);
-    if (Math.abs(this.cameraZoom - targetZoom) < 0.002) this.cameraZoom = targetZoom;
+    // Smooth 100% Edge-to-Edge Dynamic Viewport Follow Camera (ZERO black bars on phones or desktop!)
+    const targetScale = this._computeTargetCameraScale();
+    this.cameraScale += (targetScale - this.cameraScale) * Math.min(1, dt * 8.5);
+    if (Math.abs(this.cameraScale - targetScale) < 0.002) this.cameraScale = targetScale;
 
-    const viewW = WORLD_W / this.cameraZoom;
-    const viewH = WORLD_H / this.cameraZoom;
-    const maxCamX = Math.max(0, this.worldW - viewW);
-    const maxCamY = Math.max(0, this.worldH - viewH);
-    if (maxCamX > 1 || maxCamY > 1) {
-      const p1 = this.tanks.find((tk) => tk.id === this.localNetId && tk.alive) || this.tanks.find((tk) => tk.isPlayer && tk.alive);
-      if (p1) {
-        const leadY = this.isBreakthroughMode ? 0.62 : 0.54;
-        const targetCamX = clamp(p1.x - viewW * 0.5, 0, maxCamX);
-        const targetCamY = clamp(p1.y - viewH * leadY, 0, maxCamY);
-        this.cameraX += (targetCamX - this.cameraX) * Math.min(1, dt * 7.0);
-        this.cameraY += (targetCamY - this.cameraY) * Math.min(1, dt * 7.0);
+    const visW = this.viewCssW / Math.max(0.25, this.cameraScale);
+    const visH = this.viewCssH / Math.max(0.25, this.cameraScale);
+    const p1 = this.tanks.find((tk) => tk.id === this.localNetId && tk.alive) || this.tanks.find((tk) => tk.isPlayer && tk.alive);
+
+    let targetCamX = (this.worldW - visW) * 0.5;
+    let targetCamY = (this.worldH - visH) * 0.5;
+    if (this.mode !== 'demo' && p1) {
+      const isPortraitMob = this.viewCssH >= this.viewCssW && (this.viewCssW <= 680 || this.touchDevice);
+      // Keep tank cleanly above the bottom mobile joystick zone in Portrait, and dead-center in Landscape!
+      const anchorY = isPortraitMob ? 0.43 : (this.isBreakthroughMode ? 0.55 : 0.50);
+      if (this.worldW > visW + 1) {
+        targetCamX = clamp(p1.x - visW * 0.5, 0, this.worldW - visW);
       }
-    } else {
-      this.cameraX = 0;
-      this.cameraY = 0;
+      if (this.worldH > visH + 1) {
+        targetCamY = clamp(p1.y - visH * anchorY, 0, this.worldH - visH);
+      }
+    } else if (this.mode === 'demo') {
+      targetCamX = (this.worldW - visW) * 0.5;
+      targetCamY = (this.worldH - visH) * 0.5;
     }
+
+    this.cameraX += (targetCamX - this.cameraX) * Math.min(1, dt * 7.5);
+    this.cameraY += (targetCamY - this.cameraY) * Math.min(1, dt * 7.5);
 
     sound.setEngineThrottle(this.mode === 'demo' || this.matchEnded ? 0 : Math.max(0.18, localEngineSpeed), this.playerGear);
 
@@ -3272,31 +3324,52 @@ export class GameEngine {
     if (Math.abs(tank.vx) < 0.8 && dx === 0) tank.vx = 0;
     if (Math.abs(tank.vy) < 0.8 && dy === 0) tank.vy = 0;
 
+    // Anti-Stuck Safeguard: if tank somehow overlaps solid terrain (recoil/spawn), immediately free it!
+    if (this._collidesTiles(tank.x, tank.y, tank.radius)) {
+      let freed = false;
+      for (let d = 2; d <= 16 && !freed; d += 2) {
+        const dirs = [[0, -d], [0, d], [-d, 0], [d, 0], [-d, -d], [d, -d], [-d, d], [d, d]];
+        for (const [ox, oy] of dirs) {
+          const tx = clamp(tank.x + ox, tank.radius + 1, this.worldW - tank.radius - 1);
+          const ty = clamp(tank.y + oy, tank.radius + 1, this.worldH - tank.radius - 1);
+          if (!this._collidesTiles(tx, ty, tank.radius)) {
+            tank.x = tx;
+            tank.y = ty;
+            freed = true;
+            break;
+          }
+        }
+      }
+    }
+
     const stepX = tank.vx * dt;
     if (Math.abs(stepX) > 0.001) {
       const nextX = tank.x + stepX;
-      if (!this._collidesSolid(nextX, tank.y, tank.radius, tank.id)) {
+      if (!this._collidesSolid(nextX, tank.y, tank.radius, tank.id, tank.x, tank.y)) {
         tank.x = nextX;
-      } else if (Math.abs(dy) < 0.25) {
-        const nudge = this._findCornerNudgeY(nextX, tank.y, tank.radius, tank.id);
-        if (nudge !== 0) tank.y += Math.sign(nudge) * Math.min(Math.abs(nudge), effSpeed * dt * 0.9);
-        else tank.vx = 0;
       } else {
-        tank.vx = 0;
+        // Universal smooth corner-sliding even during diagonal mobile joystick driving!
+        const nudge = this._findCornerNudgeY(nextX, tank.y, tank.radius, tank.id, tank.x, tank.y);
+        if (nudge !== 0) {
+          tank.y += Math.sign(nudge) * Math.min(Math.abs(nudge), effSpeed * dt * 0.95);
+        } else {
+          tank.vx = 0;
+        }
       }
     }
 
     const stepY = tank.vy * dt;
     if (Math.abs(stepY) > 0.001) {
       const nextY = tank.y + stepY;
-      if (!this._collidesSolid(tank.x, nextY, tank.radius, tank.id)) {
+      if (!this._collidesSolid(tank.x, nextY, tank.radius, tank.id, tank.x, tank.y)) {
         tank.y = nextY;
-      } else if (Math.abs(dx) < 0.25) {
-        const nudge = this._findCornerNudgeX(tank.x, nextY, tank.radius, tank.id);
-        if (nudge !== 0) tank.x += Math.sign(nudge) * Math.min(Math.abs(nudge), effSpeed * dt * 0.9);
-        else tank.vy = 0;
       } else {
-        tank.vy = 0;
+        const nudge = this._findCornerNudgeX(tank.x, nextY, tank.radius, tank.id, tank.x, tank.y);
+        if (nudge !== 0) {
+          tank.x += Math.sign(nudge) * Math.min(Math.abs(nudge), effSpeed * dt * 0.95);
+        } else {
+          tank.vy = 0;
+        }
       }
     }
 
@@ -3349,23 +3422,23 @@ export class GameEngine {
     }
   }
 
-  _findCornerNudgeY(x, y, r, selfId) {
-    for (let d = 2; d <= 9; d += 2) {
-      if (!this._collidesSolid(x, y - d, r, selfId)) return -d;
-      if (!this._collidesSolid(x, y + d, r, selfId)) return d;
+  _findCornerNudgeY(x, y, r, selfId, curX = x, curY = y) {
+    for (let d = 2; d <= 14; d += 2) {
+      if (!this._collidesSolid(x, y - d, r, selfId, curX, curY)) return -d;
+      if (!this._collidesSolid(x, y + d, r, selfId, curX, curY)) return d;
     }
     return 0;
   }
 
-  _findCornerNudgeX(x, y, r, selfId) {
-    for (let d = 2; d <= 9; d += 2) {
-      if (!this._collidesSolid(x - d, y, r, selfId)) return -d;
-      if (!this._collidesSolid(x + d, y, r, selfId)) return d;
+  _findCornerNudgeX(x, y, r, selfId, curX = x, curY = y) {
+    for (let d = 2; d <= 14; d += 2) {
+      if (!this._collidesSolid(x - d, y, r, selfId, curX, curY)) return -d;
+      if (!this._collidesSolid(x + d, y, r, selfId, curX, curY)) return d;
     }
     return 0;
   }
 
-  _collidesSolid(x, y, r, selfId) {
+  _collidesTiles(x, y, r) {
     if (x - r < 0 || x + r > this.worldW || y - r < 0 || y + r > this.worldH) return true;
 
     const minC = clamp(Math.floor((x - r) / TILE_SIZE), 0, this.gridW - 1);
@@ -3402,13 +3475,26 @@ export class GameEngine {
         }
       }
     }
+    return false;
+  }
+
+  _collidesSolid(x, y, r, selfId, curX = null, curY = null) {
+    if (this._collidesTiles(x, y, r)) return true;
 
     for (const other of this.tanks) {
       if (!other.alive || other.id === selfId) continue;
-      const minDist = r + other.radius - 1;
+      const minDist = r + other.radius - 1.5;
       const dx = x - other.x;
       const dy = y - other.y;
-      if (dx * dx + dy * dy < minDist * minDist) return true;
+      const newDistSq = dx * dx + dy * dy;
+      if (newDistSq < minDist * minDist) {
+        // Never trap two touching/overlapping tanks — always allow driving AWAY from each other!
+        if (curX !== null && curY !== null) {
+          const curDistSq = (curX - other.x) ** 2 + (curY - other.y) ** 2;
+          if (newDistSq > curDistSq) continue;
+        }
+        return true;
+      }
     }
     return false;
   }

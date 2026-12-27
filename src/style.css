@@ -60,30 +60,26 @@ html, body {
 }
 
 #stage-area {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
+  position: fixed;
+  inset: 0;
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px 6px;
+  height: 100%;
+  padding: 0;
   overflow: hidden;
+  z-index: 1;
 }
 
 #stage-wrap {
   position: relative;
-  width: min(100%, calc(100% * 1.3));
-  aspect-ratio: 832 / 640;
-  max-width: 100%;
-  max-height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(226, 157, 35, 0.28);
-  border-radius: 4px;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  display: block;
+  box-shadow: none;
+  border-radius: 0;
   overflow: hidden;
-  background: #12171a;
+  background: #0d1418;
 }
 
 #game-canvas {
@@ -195,25 +191,32 @@ html, body {
 }
 .nation-pill-btn:hover { border-color: var(--amber); filter: brightness(1.16); }
 
-/* ---------------- Docked Top In-Game Tactical HUD ---------------- */
+/* ---------------- Floating Translucent Top In-Game Tactical HUD ---------------- */
 #hud {
-  flex: 0 0 auto;
-  width: 100%;
-  padding: 5px 10px;
-  background: linear-gradient(180deg, rgba(13, 19, 23, 0.97) 0%, rgba(10, 14, 17, 0.94) 100%);
-  border-bottom: 1px solid rgba(110, 134, 146, 0.36);
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: env(safe-area-inset-left, 0px);
+  right: env(safe-area-inset-right, 0px);
+  padding: 5px 8px 8px;
+  background: linear-gradient(180deg, rgba(8, 12, 16, 0.86) 0%, rgba(8, 12, 16, 0.44) 72%, rgba(8, 12, 16, 0) 100%);
+  border-bottom: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  z-index: 20;
+  gap: 5px;
+  z-index: 22;
   flex-wrap: wrap;
+  pointer-events: none;
 }
 #hud > div {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-wrap: wrap;
+  pointer-events: none;
+}
+#hud .hud-pill, #hud button {
+  pointer-events: auto;
 }
 
 .hud-pill {
@@ -281,41 +284,42 @@ html, body {
 .hud-cash strong, .hud-depots strong { color: #4ade80; }
 
 #boss-bar {
-  position: absolute;
-  top: 10px;
+  position: fixed;
+  top: calc(40px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  width: min(86%, 420px);
-  background: rgba(20, 12, 14, 0.92);
-  border: 1px solid #ef4444;
+  width: min(64vw, 280px);
+  background: rgba(18, 10, 12, 0.78);
+  border: 1px solid rgba(239, 68, 68, 0.8);
   border-radius: 3px;
-  padding: 5px 10px;
+  padding: 2px 8px 3px;
   z-index: 21;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.5);
 }
-.boss-title { font-size: 11px; font-weight: 800; color: #fca5a5; letter-spacing: 0.12em; text-align: center; margin-bottom: 4px; }
-.boss-track { height: 9px; background: #1c1012; border-radius: 2px; overflow: hidden; }
+.boss-title { font-size: 9.5px; font-weight: 800; color: #fca5a5; letter-spacing: 0.1em; text-align: center; margin-bottom: 2px; }
+.boss-track { height: 6px; background: #1c1012; border-radius: 2px; overflow: hidden; }
 #boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #b91c1c, #ef4444, #f97316); transition: width 0.12s ease; }
 
 #battle-banner {
-  position: absolute;
-  top: 52px;
+  position: fixed;
+  top: calc(64px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  padding: 6px 16px;
-  background: rgba(11, 15, 18, 0.94);
-  border-left: 4px solid var(--amber);
-  border-right: 4px solid var(--amber);
-  font-size: clamp(11px, 1.4vw, 14px);
+  padding: 4px 12px;
+  background: rgba(11, 15, 18, 0.84);
+  border-left: 3px solid var(--amber);
+  border-right: 3px solid var(--amber);
+  font-size: clamp(10px, 1.3vw, 12.5px);
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   z-index: 25;
   pointer-events: none;
-  box-shadow: 0 10px 26px rgba(0,0,0,0.65);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.55);
   animation: bannerIn 0.18s ease;
   white-space: nowrap;
-  max-width: 92%;
+  max-width: 88%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -343,18 +347,24 @@ html, body {
   border-radius: 2px;
 }
 
-/* ---------------- Docked Bottom Tactical Bar & Controls Hint (NEVER covers HQ!) ---------------- */
+/* ---------------- Floating Translucent Bottom Tactical Bar ---------------- */
 #bottom-dock {
-  flex: 0 0 auto;
-  width: 100%;
+  position: fixed;
+  bottom: env(safe-area-inset-bottom, 0px);
+  left: env(safe-area-inset-left, 0px);
+  right: env(safe-area-inset-right, 0px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 4px 8px 5px;
-  background: linear-gradient(180deg, rgba(10, 14, 17, 0.94) 0%, rgba(8, 12, 15, 0.99) 100%);
-  border-top: 1px solid rgba(110, 134, 146, 0.34);
+  gap: 2px;
+  padding: 6px 6px 4px;
+  background: linear-gradient(0deg, rgba(8, 12, 16, 0.90) 0%, rgba(8, 12, 16, 0.48) 76%, rgba(8, 12, 16, 0) 100%);
+  border-top: none;
   z-index: 23;
+  pointer-events: none;
+}
+#tactical-bar {
+  pointer-events: auto;
 }
 
 #controls-hint {
@@ -1649,17 +1659,35 @@ html, body {
   background: linear-gradient(180deg, #423114 0%, #241a0a 100%) !important;
 }
 
-/* ---------------- Touch Controls (Twin-Stick: Left Drive | Right 360° Turret Aim + Fire!) ---------------- */
+/* ---------------- Floating Translucent Mobile Twin-Sticks (100% Fullscreen Battlefield Behind!) ---------------- */
 #touch-controls {
-  flex: 0 0 auto;
+  position: fixed;
+  inset: 0;
   width: 100%;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  pointer-events: none;
+  z-index: 26;
+  touch-action: none;
+}
+#touch-controls > .touch-stick-col {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  pointer-events: auto;
+  opacity: 0.86;
+}
+.touch-actions {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 5px 14px 4px;
-  background: linear-gradient(180deg, rgba(10, 15, 18, 0.92), rgba(7, 11, 14, 0.96));
-  border-top: 1px solid rgba(110, 134, 146, 0.25);
-  z-index: 24;
+  gap: 8px;
+  pointer-events: auto;
+  opacity: 0.88;
   touch-action: none;
 }
 .touch-stick-col {
@@ -1673,7 +1701,8 @@ html, body {
   font-size: 9px;
   font-weight: 900;
   letter-spacing: 0.08em;
-  color: #94a5ae;
+  color: #cbd5e1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
   pointer-events: none;
   user-select: none;
 }
@@ -1681,8 +1710,8 @@ html, body {
   color: #fca5a5;
 }
 .touch-pad, .touch-aim-pad {
-  width: 114px;
-  height: 114px;
+  width: 112px;
+  height: 112px;
   flex-shrink: 0;
   touch-action: none;
 }
@@ -1690,23 +1719,23 @@ html, body {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(24, 34, 40, 0.72), rgba(12, 18, 22, 0.85));
-  border: 2px solid rgba(226, 157, 35, 0.62);
+  background: radial-gradient(circle, rgba(20, 30, 36, 0.42), rgba(10, 15, 18, 0.62));
+  border: 2px solid rgba(226, 157, 35, 0.72);
   position: relative;
-  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.45);
 }
 .aim-ring {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(64, 16, 16, 0.56), rgba(14, 18, 22, 0.88));
-  border: 2px solid rgba(239, 68, 68, 0.75);
+  background: radial-gradient(circle, rgba(64, 16, 16, 0.36), rgba(14, 18, 22, 0.64));
+  border: 2px solid rgba(239, 68, 68, 0.8);
   position: relative;
-  box-shadow: inset 0 0 20px rgba(220, 38, 38, 0.25);
+  box-shadow: inset 0 0 18px rgba(220, 38, 38, 0.22);
 }
 .aim-cross-h, .aim-cross-v {
   position: absolute;
-  background: rgba(252, 165, 165, 0.24);
+  background: rgba(252, 165, 165, 0.28);
   pointer-events: none;
 }
 .aim-cross-h {
@@ -1736,36 +1765,30 @@ html, body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
   pointer-events: none;
 }
-.touch-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  touch-action: none;
-}
 .touch-sub-btns {
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
 .touch-mini-btn {
-  min-width: 50px;
-  height: 42px;
-  padding: 0 7px;
+  min-width: 48px;
+  height: 38px;
+  padding: 0 6px;
   border-radius: 6px;
-  background: linear-gradient(180deg, #27343c 0%, #161f24 100%);
-  border: 1px solid #59727e;
+  background: rgba(22, 31, 36, 0.78);
+  border: 1px solid rgba(110, 134, 146, 0.65);
   color: #e2e8f0;
   font-family: Consolas, monospace;
   font-weight: 800;
-  font-size: 10.5px;
+  font-size: 10px;
   cursor: pointer;
   touch-action: none;
 }
 .touch-mini-btn:active:not(:disabled) { transform: scale(0.95); border-color: var(--amber); }
 .touch-mini-btn:disabled { opacity: 0.48; }
 .touch-fire {
-  width: 56px;
-  height: 56px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   background: radial-gradient(circle, #ef4444, #8f1f18);
   border: 2.5px solid #fca5a5;
@@ -1787,14 +1810,14 @@ html, body {
 }
 .touch-aim-pad.firing .aim-ring {
   border-color: #fbbf24;
-  box-shadow: 0 0 18px rgba(239, 68, 68, 0.48), inset 0 0 18px rgba(251, 191, 36, 0.22);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.52), inset 0 0 18px rgba(251, 191, 36, 0.25);
 }
 .touch-aim-pad.firing .touch-fire {
   filter: brightness(1.18);
   border-color: #fef08a;
 }
 
-/* Landscape Phones / Wide Mobile Screens: Fullscreen Battlefield + Ergonomic Side Twin-Sticks! */
+/* Landscape Phones / Wide Mobile Screens: 100% Fullscreen Battlefield + Single-Row Slim HUD + Floating Corner Twin-Sticks! */
 @media (max-height: 540px) and (orientation: landscape) {
   .overlay-screen { justify-content: flex-start; overflow-y: auto; padding: 6px 10px 14px; gap: 6px; }
   .top-utility-bar { position: static; width: 100%; }
@@ -1803,54 +1826,53 @@ html, body {
   .menu-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .menu-card { padding: 7px 8px; }
   .mc-tag { display: none; }
-  #hud { padding: 2px 6px; gap: 3px; }
-  .hud-pill { padding: 2px 5px; font-size: 9.5px; }
-  .btn-icon { min-width: 26px; height: 22px; font-size: 9.5px; padding: 0 4px; }
-  .btn-sm { padding: 2px 6px; font-size: 9.5px; }
-  #stage-area { padding: 1px 2px; }
-  #bottom-dock { padding: 2px 4px; }
-  #controls-hint { display: none !important; }
-  #tactical-bar { padding: 1px 4px; gap: 4px; }
-  .cp-readout { padding: 1px 6px; min-width: 44px; }
-  .cmd-btn { padding: 2px 6px; min-height: 26px; }
-  .cmd-name { font-size: 9.5px; }
-  .cmd-cost { font-size: 8.5px; }
-  .cmd-key { display: none; }
-  .touch-pad-label { font-size: 8px; text-shadow: 0 1px 3px #000; }
-  #touch-controls {
-    position: fixed;
-    inset: 0;
-    padding: 0;
-    background: transparent;
-    border-top: none;
-    pointer-events: none;
-    z-index: 26;
+  #hud {
+    padding: 3px 6px 5px;
+    gap: 3px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
   }
+  #hud > div { flex-wrap: nowrap; gap: 3px; }
+  #btn-hud-smoke, #btn-hud-cpdrop, #btn-hud-fortify, #hud-depots-box, #btn-hud-gear { display: none !important; }
+  .hud-pill { padding: 2px 5px; font-size: 9.5px; white-space: nowrap; }
+  .hud-stage { max-width: 155px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn-icon { min-width: 26px; height: 22px; font-size: 9.5px; padding: 0 5px; }
+  .btn-sm { padding: 2px 6px; font-size: 9.5px; }
+  #boss-bar { top: calc(27px + env(safe-area-inset-top, 0px)); width: min(44vw, 220px); padding: 1px 7px 2px; }
+  .boss-title { font-size: 8.5px; margin-bottom: 1px; }
+  .boss-track { height: 5px; }
+  #battle-banner { top: calc(46px + env(safe-area-inset-top, 0px)); font-size: 10px; padding: 2px 10px; }
+  #bottom-dock { padding: 3px 4px 3px; }
+  #controls-hint { display: none !important; }
+  #tactical-bar { padding: 1px 4px; gap: 3px; max-width: calc(100vw - 24px); }
+  .cp-readout { padding: 1px 5px; min-width: 40px; }
+  .cp-num { font-size: 11px; }
+  .cmd-btn { padding: 2px 5px; min-height: 25px; }
+  .cmd-name { font-size: 9px; }
+  .cmd-cost { font-size: 8px; }
+  .cmd-key { display: none; }
+  .touch-pad-label { font-size: 8px; }
   #touch-controls > .touch-stick-col {
-    position: fixed;
-    left: max(8px, env(safe-area-inset-left, 0px));
-    bottom: 42px;
-    pointer-events: auto;
-    opacity: 0.88;
+    left: max(12px, env(safe-area-inset-left, 0px));
+    bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+    opacity: 0.84;
   }
   .touch-pad, .touch-aim-pad {
-    width: 102px;
-    height: 102px;
+    width: 100px;
+    height: 100px;
   }
   .stick-knob { width: 38px; height: 38px; }
-  .touch-fire { width: 50px; height: 50px; font-size: 10px; }
+  .touch-fire { width: 48px; height: 48px; font-size: 10px; }
   .touch-actions {
-    position: fixed;
-    right: max(8px, env(safe-area-inset-right, 0px));
-    bottom: 42px;
+    right: max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(40px + env(safe-area-inset-bottom, 0px));
     flex-direction: column-reverse;
     align-items: center;
-    gap: 5px;
-    pointer-events: auto;
-    opacity: 0.90;
+    gap: 4px;
+    opacity: 0.86;
   }
   .touch-sub-btns { flex-direction: row; gap: 5px; }
-  .touch-mini-btn { min-width: 44px; height: 30px; font-size: 9.5px; }
+  .touch-mini-btn { min-width: 42px; height: 28px; font-size: 9px; }
 }
 
 /* ---------------- Local Ad Simulation Overlay ---------------- */
@@ -1893,16 +1915,30 @@ html, body {
   .mc-tag { min-width: 58px; font-size: 8.5px; padding: 3px 5px; }
   .mc-label { font-size: 12px; }
   .mc-sub { font-size: 9.5px; }
-  #hud { padding: 3px 5px; gap: 3px; justify-content: flex-start; }
+  #controls-hint { display: none !important; }
+  #stage-area { padding: 0; }
+  .modal-screen { padding: 6px; }
+  .modal-panel { padding: 11px 10px; width: 100%; max-width: 100%; }
+  .modal-header { gap: 6px; padding-bottom: 8px; margin-bottom: 9px; }
+  .modal-header h2 { font-size: 13.5px; }
+  .input-sm { width: 130px; }
+  .upg-row, .medal-card { flex-wrap: wrap; }
+  .lan-connect-row, .lan-code-join { flex-wrap: wrap; }
+  .lan-connect-row input, .lan-code-join input { min-width: 0; flex: 1 1 150px; }
+  .cs-options-row { flex-wrap: wrap; }
+}
+
+/* Portrait Phones ONLY: 4x2 symmetric command deck at bottom + floating sticks cleanly above! */
+@media (max-width: 720px) and (orientation: portrait) {
+  #hud { padding: 3px 5px 5px; gap: 3px; justify-content: flex-start; }
   #hud > div { gap: 3px; display: contents; }
   .hud-pill { padding: 2px 5px; font-size: 9.5px; }
   .hud-stage { display: block; max-width: 148px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .btn-icon { min-width: 28px; height: 24px; font-size: 9.5px; padding: 0 5px; }
   .btn-sm { padding: 3px 6px; font-size: 9.5px; }
-  #controls-hint { display: none !important; }
-  #stage-area { padding: 2px 4px; }
-  #bottom-dock { padding: 3px 5px 4px; }
-  /* Portrait Phone: ALL 8 Tactical Commands visible simultaneously in a symmetric 4x2 grid (zero hidden scroll!) */
+  #boss-bar { top: calc(58px + env(safe-area-inset-top, 0px)); width: min(76vw, 250px); }
+  #battle-banner { top: calc(82px + env(safe-area-inset-top, 0px)); }
+  #bottom-dock { padding: 4px 5px 4px; }
   #tactical-bar {
     display: flex;
     flex-direction: column;
@@ -1929,27 +1965,18 @@ html, body {
   .cmd-btn {
     padding: 4px 3px;
     justify-content: center;
-    min-height: 34px;
+    min-height: 32px;
     min-width: 0;
   }
   .cmd-meta { align-items: center; text-align: center; min-width: 0; width: 100%; }
   .cmd-name { font-size: 9px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .cmd-cost { font-size: 8.5px; }
   .cmd-key { display: none; }
-  @media (max-height: 700px) and (orientation: portrait) {
-    #touch-controls { padding: 3px 10px; }
-    .touch-pad, .touch-aim-pad { width: 96px; height: 96px; }
-    .stick-knob { width: 36px; height: 36px; }
-    .touch-fire { width: 48px; height: 48px; font-size: 10px; }
-    .touch-mini-btn { min-width: 44px; height: 34px; font-size: 10px; }
-  }
-  .modal-screen { padding: 6px; }
-  .modal-panel { padding: 11px 10px; width: 100%; max-width: 100%; }
-  .modal-header { gap: 6px; padding-bottom: 8px; margin-bottom: 9px; }
-  .modal-header h2 { font-size: 13.5px; }
-  .input-sm { width: 130px; }
-  .upg-row, .medal-card { flex-wrap: wrap; }
-  .lan-connect-row, .lan-code-join { flex-wrap: wrap; }
-  .lan-connect-row input, .lan-code-join input { min-width: 0; flex: 1 1 150px; }
-  .cs-options-row { flex-wrap: wrap; }
+}
+
+@media (max-height: 700px) and (orientation: portrait) {
+  .touch-pad, .touch-aim-pad { width: 96px; height: 96px; }
+  .stick-knob { width: 36px; height: 36px; }
+  .touch-fire { width: 48px; height: 48px; font-size: 10px; }
+  .touch-mini-btn { min-width: 44px; height: 34px; font-size: 10px; }
 }
