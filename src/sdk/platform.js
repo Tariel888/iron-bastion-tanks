@@ -13,6 +13,30 @@ class PlatformSDK {
     this._adBusy = false;
     this._lastInterstitialAt = 0;
     this._adHooks = { onStart: null, onEnd: null };
+    this._pendingRewardResolve = null;
+    this._pendingInterstitialResolve = null;
+    this._bindNativeBridgeCallbacks();
+  }
+
+  _bindNativeBridgeCallbacks() {
+    if (typeof window === 'undefined') return;
+    window.__ibNativeAdStart = (kind) => {
+      this._adHooks.onStart?.(kind || 'rewarded');
+    };
+    window.__ibNativeAdEnd = (kind) => {
+      this._adHooks.onEnd?.(kind || 'rewarded');
+    };
+    window.__ibNativeRewardResult = (rewarded) => {
+      const fn = this._pendingRewardResolve;
+      this._pendingRewardResolve = null;
+      if (fn) fn(Boolean(rewarded));
+    };
+    window.__ibNativeInterstitialClosed = (shown) => {
+      if (shown) this._lastInterstitialAt = Date.now();
+      const fn = this._pendingInterstitialResolve;
+      this._pendingInterstitialResolve = null;
+      if (fn) fn(Boolean(shown));
+    };
   }
 
   setAdHooks({ onStart = null, onEnd = null } = {}) {
@@ -35,6 +59,8 @@ class PlatformSDK {
       } else if (window.CrazyGames?.SDK) {
         this.provider = 'crazygames';
         await window.CrazyGames.SDK.init?.();
+      } else if (window.IronBastionNative) {
+        this.provider = 'rustore';
       } else if (window.gdsdk) {
         this.provider = 'gamedistribution';
       } else if (window.Capacitor) {
@@ -77,7 +103,12 @@ class PlatformSDK {
   }
 
   isEmbeddedPortal() {
-    return this.provider === 'yandex' || this.provider === 'vk' || this.provider === 'crazygames' || this.provider === 'gamedistribution';
+    return this.provider === 'yandex'
+      || this.provider === 'vk'
+      || this.provider === 'crazygames'
+      || this.provider === 'gamedistribution'
+      || this.provider === 'rustore'
+      || this.provider === 'android';
   }
 
   gameplayStart() {
@@ -115,6 +146,23 @@ class PlatformSDK {
       } else if (this.provider === 'vk' && window.vkBridge) {
         await window.vkBridge.send('VKWebAppShowNativeAds', { ad_format: 'interstitial' }).catch(() => {});
         this._lastInterstitialAt = Date.now();
+      } else if (this.provider === 'rustore' && window.IronBastionNative?.showInterstitial) {
+        await new Promise((resolve) => {
+          let settled = false;
+          const finish = (v) => {
+            if (settled) return;
+            settled = true;
+            this._pendingInterstitialResolve = null;
+            resolve(Boolean(v));
+          };
+          this._pendingInterstitialResolve = finish;
+          setTimeout(() => finish(false), 30000);
+          try {
+            window.IronBastionNative.showInterstitial();
+          } catch {
+            finish(false);
+          }
+        });
       } else if (this.provider === 'crazygames' && window.CrazyGames?.SDK?.ad) {
         await new Promise((resolve) => {
           window.CrazyGames.SDK.ad.requestAd('midgame', {
@@ -152,6 +200,24 @@ class PlatformSDK {
       if (this.provider === 'vk' && window.vkBridge) {
         const res = await window.vkBridge.send('VKWebAppShowNativeAds', { ad_format: 'reward' }).catch(() => null);
         return Boolean(res?.result);
+      }
+      if (this.provider === 'rustore' && window.IronBastionNative?.showRewarded) {
+        return await new Promise((resolve) => {
+          let settled = false;
+          const finish = (ok) => {
+            if (settled) return;
+            settled = true;
+            this._pendingRewardResolve = null;
+            resolve(Boolean(ok));
+          };
+          this._pendingRewardResolve = finish;
+          setTimeout(() => finish(false), 45000);
+          try {
+            window.IronBastionNative.showRewarded(String(reason));
+          } catch {
+            finish(false);
+          }
+        });
       }
       if (this.provider === 'crazygames' && window.CrazyGames?.SDK?.ad) {
         return await new Promise((resolve) => {

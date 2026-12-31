@@ -2819,6 +2819,56 @@ function bindUI() {
     showScreenMenu();
   };
 
+  // In-App Privacy Policy Modal (RuStore / ФЗ-152 compliance)
+  const openPrivacyModal = () => {
+    $('modal-privacy')?.classList.remove('hidden');
+  };
+  if ($('btn-open-privacy')) $('btn-open-privacy').onclick = openPrivacyModal;
+  if ($('btn-contracts-privacy')) $('btn-contracts-privacy').onclick = openPrivacyModal;
+  if ($('link-privacy-web')) {
+    $('link-privacy-web').onclick = (e) => {
+      if (window.IronBastionNative?.openExternalUrl) {
+        e.preventDefault();
+        window.IronBastionNative.openExternalUrl('https://tariel888.github.io/iron-bastion-tanks/privacy.html');
+      }
+    };
+  }
+
+  // Android Hardware Back Button handler (called from MainActivity.java)
+  window.__ibOnBackPressed = () => {
+    // 1. Close topmost open modal if any
+    const modalIds = [
+      'modal-privacy', 'modal-buy', 'modal-draft', 'modal-result', 'modal-pause',
+      'modal-contracts', 'modal-garage', 'modal-worldmap', 'modal-nations',
+      'modal-breakthrough', 'modal-endless', 'modal-cs', 'modal-lan', 'modal-editor'
+    ];
+    for (const id of modalIds) {
+      const el = $(id);
+      if (el && !el.classList.contains('hidden')) {
+        if (id === 'modal-pause') {
+          togglePause();
+        } else if (id === 'modal-result') {
+          if (engine.isLan && lan.room) lan.leaveRoom();
+          showScreenMenu();
+        } else if (id === 'modal-draft') {
+          el.classList.add('hidden');
+          showScreenMenu();
+        } else {
+          el.classList.add('hidden');
+          if (inGameplayScreen) syncTouchControlsVisibility();
+        }
+        return true;
+      }
+    }
+    // 2. If in active gameplay, toggle pause overlay
+    if (inGameplayScreen && engine.mode !== 'demo' && !engine.matchEnded) {
+      togglePause();
+      return true;
+    }
+    // 3. On Main Menu -> return false so Android shows double-tap-to-exit toast
+    return false;
+  };
+
   bindTouchControls();
 }
 

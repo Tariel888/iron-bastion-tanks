@@ -1,0 +1,76 @@
+plugins {
+    id 'com.android.application'
+}
+
+def keystorePropsFile = rootProject.file("keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+
+// === YANDEX MOBILE ADS (РСЯ) AD UNIT IDs ===
+// Replace these demo IDs with your real R-M-XXXXXX-1 / R-M-XXXXXX-2 IDs from partner.yandex.ru before RuStore release!
+def yandexRewardedId = project.findProperty("YANDEX_REWARDED_ID") ?: "demo-rewarded-yandex"
+def yandexInterstitialId = project.findProperty("YANDEX_INTERSTITIAL_ID") ?: "demo-interstitial-yandex"
+
+android {
+    namespace 'com.ironbastion.tankassault'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.ironbastion.tankassault"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "3.1.0"
+
+        buildConfigField "String", "YANDEX_REWARDED_ID", "\"${yandexRewardedId}\""
+        buildConfigField "String", "YANDEX_INTERSTITIAL_ID", "\"${yandexInterstitialId}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        disable 'YandexAdsSdkOutdatedVersion'
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+    // Official Yandex Mobile Ads SDK (РСЯ — Rewarded Video + Interstitial for RuStore monetization)
+    implementation 'com.yandex.android:mobileads:7.12.1'
+}

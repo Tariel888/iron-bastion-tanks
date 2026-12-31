@@ -1,9 +1,10 @@
-const CACHE_NAME = 'iron-bastion-v3.0.1';
+const CACHE_NAME = 'iron-bastion-v3.1.0';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
+  './privacy.html',
   './src/style.css',
   './src/i18n.js',
   './src/sdk/platform.js',

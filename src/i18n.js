@@ -320,7 +320,10 @@ export const DICT = {
     cs_cs_sam_name: 'Батарея ПВО страны',
     cs_cs_sam_desc: 'Разворачивает ПВО вашей страны для прикрытия базы в раунде!',
     cs_cs_roof_aa_name: 'Зенитка на Башню (C-UAS)',
-    cs_cs_roof_aa_desc: 'Автоматическая спаренная 23мм зенитка на крыше танка, сбивающая БПЛА!'
+    cs_cs_roof_aa_desc: 'Автоматическая спаренная 23мм зенитка на крыше танка, сбивающая БПЛА!',
+    btnPrivacy: 'КОНФИДЕНЦ.',
+    privacyTitle: 'ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ',
+    privacyOpenWeb: 'ОТКРЫТЬ ПОЛНУЮ ВЕРСИЮ (WEB)'
   },
 
   tr: {
@@ -641,7 +644,10 @@ export const DICT = {
     cs_cs_sam_name: 'Hava Savunma Bataryası',
     cs_cs_sam_desc: 'Üssü korumak için ülkenizin hava savunmasını kurar!',
     cs_cs_roof_aa_name: 'Kule Üstü Uçaksavar',
-    cs_cs_roof_aa_desc: 'Dronları otomatik vuran çift 23mm kule uçaksavarı!'
+    cs_cs_roof_aa_desc: 'Dronları otomatik vuran çift 23mm kule uçaksavarı!',
+    btnPrivacy: 'GİZLİLİK',
+    privacyTitle: 'GİZLİLİK POLİTİKASI',
+    privacyOpenWeb: 'TAM METNİ AÇ (WEB)'
   },
 
   az: {
@@ -962,7 +968,10 @@ export const DICT = {
     cs_cs_sam_name: 'Milli HHM Batareyası',
     cs_cs_sam_desc: 'Bazanı qorumaq üçün ölkənizin HHM-ni qurur!',
     cs_cs_roof_aa_name: 'Qüllə Üstü Zenit (C-UAS)',
-    cs_cs_roof_aa_desc: 'Dronları avtomatik vuran qoşa 23mm zenit!'
+    cs_cs_roof_aa_desc: 'Dronları avtomatik vuran qoşa 23mm zenit!',
+    btnPrivacy: 'MƏXFİLİK',
+    privacyTitle: 'MƏXFİLİK SİYASƏTİ',
+    privacyOpenWeb: 'TAM VERSİYANI AÇ (WEB)'
   },
 
   en: {
@@ -1283,7 +1292,10 @@ export const DICT = {
     cs_cs_sam_name: 'National SAM Battery',
     cs_cs_sam_desc: 'Deploys your country air-defense battery at base!',
     cs_cs_roof_aa_name: 'Roof Anti-Drone AA (C-UAS)',
-    cs_cs_roof_aa_desc: 'Mounts twin 23mm automatic anti-drone turret onto your tank roof!'
+    cs_cs_roof_aa_desc: 'Mounts twin 23mm automatic anti-drone turret onto your tank roof!',
+    btnPrivacy: 'PRIVACY',
+    privacyTitle: 'PRIVACY POLICY',
+    privacyOpenWeb: 'OPEN FULL VERSION (WEB)'
   }
 };
 

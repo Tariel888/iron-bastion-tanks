@@ -13,6 +13,7 @@ const COPY_FILES = [
   'index.html',
   'manifest.json',
   'icon.svg',
+  'privacy.html',
   'sw.js'
 ];
 

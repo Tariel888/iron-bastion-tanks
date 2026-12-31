@@ -224,7 +224,7 @@
       </div>
 
       <div class="menu-hero">
-        <div class="emblem-badge">IRON BASTION • V3.0</div>
+        <div class="emblem-badge">IRON BASTION • V3.1</div>
         <h1 class="hero-title" data-i18n="gameTitle">IRON BASTION</h1>
         <div class="hero-subtitle" data-i18n="gameSubtitle">ТАНКОВЫЙ ШТУРМ</div>
         <div class="hero-status-line" id="menu-power-line">Т-72Б3М • МОЩЬ ×1.0 • 74+ КАРТ</div>
@@ -291,6 +291,9 @@
           </button>
           <button id="btn-open-lan" class="menu-mini-btn">
             <span data-i18n="btnLanShort">LAN WI-FI (2–8)</span>
+          </button>
+          <button id="btn-open-privacy" class="menu-mini-btn">
+            <span data-i18n="btnPrivacy">КОНФИДЕНЦ.</span>
           </button>
         </div>
       </div>
@@ -747,6 +750,32 @@
         <div id="contracts-tab-medals" class="hidden">
           <div class="buy-section-title" data-i18n="medalsListTitle">БОЕВЫЕ МЕДАЛИ И ДОСТИЖЕНИЯ (12)</div>
           <div id="medals-list" class="medals-grid"></div>
+        </div>
+        <div class="privacy-foot-row">
+          <button id="btn-contracts-privacy" class="tac-btn btn-sm" data-i18n="privacyTitle">ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== IN-APP PRIVACY POLICY MODAL (ФЗ-152 / RuStore Compliance) ==================== -->
+    <section id="modal-privacy" class="modal-screen hidden">
+      <div class="modal-panel panel-wide">
+        <div class="modal-header">
+          <h2 data-i18n="privacyTitle">ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ</h2>
+          <button class="tac-btn btn-sm modal-close" data-close="modal-privacy" data-i18n="back">НАЗАД</button>
+        </div>
+        <div class="privacy-body">
+          <p><strong>IRON BASTION: TANK ASSAULT (v3.1)</strong> — бесплатная тактическая игра. Разработчик: <strong>Tariel888</strong> (<code>com.ironbastion.tankassault</code>).</p>
+          <h4>1. Хранение игрового прогресса</h4>
+          <p>Ваш прогресс (захваченные страны, звёзды, звание, военный бюджет, открытая техника и история боёв) сохраняется локально на устройстве (<code>localStorage</code>) и работает полностью оффлайн. При запуске на Яндекс Играх или VK Играх прогресс дополнительно синхронизируется с облаком площадки.</p>
+          <h4>2. Данные и реклама (ФЗ-152)</h4>
+          <p>Игра <strong>не требует регистрации</strong> и <strong>не собирает</strong> ФИО, телефон, геолокацию, контакты, камеру или микрофон. При подключении к интернету для показа добровольной рекламы за вознаграждение и межстраничных объявлений используется официальный <strong>Yandex Mobile Ads SDK (РСЯ)</strong>. Рекламный SDK может обрабатывать обезличенные технические параметры устройства и рекламный идентификатор (Advertising ID) строго в соответствии с Политикой конфиденциальности Яндекса.</p>
+          <h4>3. Возрастной рейтинг и разрешения</h4>
+          <p>Рекомендуемый возраст: <strong>12+</strong>. Приложение использует минимальные системные разрешения (только доступ в сеть для загрузки рекламы).</p>
+          <p style="margin-top:10px;opacity:0.85;"><em>English summary:</em> IRON BASTION: TANK ASSAULT requires no account registration and collects no personal contacts, camera, microphone, or precise location. Progress is stored locally offline. Optional rewarded &amp; interstitial ads are served via Yandex Mobile Ads / platform SDK.</p>
+          <div class="privacy-link-row">
+            <a id="link-privacy-web" href="https://tariel888.github.io/iron-bastion-tanks/privacy.html" target="_blank" rel="noopener" class="tac-btn btn-amber btn-sm" data-i18n="privacyOpenWeb">ОТКРЫТЬ ПОЛНУЮ ВЕРСИЮ (WEB)</a>
+          </div>
         </div>
       </div>
     </section>
